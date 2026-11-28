@@ -3999,10 +3999,11 @@ async function pageUpdate() {
   }
 
   /* ---------- 5. Admin update (Circle Admin & Super Admin only) ---------- */
+ /* ---------- 5. Admin update (Circle Admin & Super Admin only) ---------- */
   async function renderAdminUpdate() {
-    let q = '', zFilt = '', editingRow = 0, admins = [];
-    const bar = h('div', { class: 'toolbar' }), box = h('div');
-    area.replaceChildren(bar, box);
+    let q = '', zFilt = '', editingRow = 0, showAdd = false, admins = [];
+    const bar = h('div', { class: 'toolbar' }), addWrap = h('div'), box = h('div');
+    area.replaceChildren(bar, addWrap, box);
 
     async function load() {
       const d = await busy(() => call('apiGetAdminsForUpdate'));
@@ -4012,13 +4013,54 @@ async function pageUpdate() {
       draw();
     }
 
+    function drawAddBox() {
+      if (!showAdd) { addWrap.replaceChildren(); return; }
+      const zOpts = [['', 'Select Zone / Circle'], ['Khanakul West Circle', 'Khanakul West Circle']]
+        .concat(ZONES.map(z => [z.key, z.label]));
+      const zSel = select(zOpts, zFilt || '', null, { style: { minWidth: '190px' } });
+      const desigInp = h('input', { placeholder: 'Designation (e.g. Secretary)', style: { minWidth: '180px' } });
+      const nameInp = h('input', { placeholder: 'Admin name', style: { minWidth: '190px' } });
+      const contactInp = h('input', { placeholder: 'Phone / contact', style: { minWidth: '150px' } });
+      const photoInp = h('input', { placeholder: 'Photo URL (optional)', style: { minWidth: '200px', flex: '1' } });
+
+      const saveNew = async () => {
+        if (!zSel.value) return toast('দয়া করে Zone / Circle সিলেক্ট করুন।', 'error');
+        if (!desigInp.value.trim()) return toast('দয়া করে Designation লিখুন।', 'error');
+        if (!nameInp.value.trim()) return toast('দয়া করে অ্যাডমিনের নাম লিখুন।', 'error');
+        const res = await busy(() => call('apiAddAdmin', {
+          zone: zSel.value,
+          designation: desigInp.value.trim(),
+          name: nameInp.value.trim(),
+          contact: contactInp.value.trim(),
+          photo: photoInp.value.trim()
+        }));
+        if (!res) return;
+        showAdd = false;
+        showSuccess('New admin "' + res.name + '" (' + res.designation + ') added successfully.');
+        if (/secretary/i.test(res.designation || '')) loadBrandPhoto();
+        await load();
+      };
+
+      addWrap.replaceChildren(h('div', { class: 'add-box' },
+        h('div', { style: { fontWeight: '700', color: 'var(--dark)', marginBottom: '8px' } }, '+ Add Admin'),
+        h('div', { class: 'toolbar', style: { marginBottom: '0' } },
+          zSel, desigInp, nameInp, contactInp, photoInp,
+          h('button', { class: 'btn', type: 'button', onclick: saveNew }, 'Save'),
+          h('button', { class: 'btn ghost', type: 'button', onclick: () => { showAdd = false; drawAddBox(); } }, 'Cancel')
+        )
+      ));
+      setTimeout(() => (zSel.value ? desigInp : zSel).focus(), 0);
+    }
+
     function draw() {
       const zOpts = [['', 'All zones & circle']].concat([...new Set(admins.map(a => a.zone))].map(z => [z, zoneLabel(z) === z ? z : zoneLabel(z)]));
       bar.replaceChildren(
+        h('button', { class: 'btn', type: 'button', onclick: () => { showAdd = !showAdd; drawAddBox(); } }, '+ Add Admin'),
         h('label', null, 'Zone / Circle'),
         select(zOpts, zFilt, v => { zFilt = v; fill(); }),
         h('input', { placeholder: 'Search name, designation or contact', value: q, oninput: e => { q = e.target.value; fill(); } })
       );
+      drawAddBox();
       fill();
     }
 
