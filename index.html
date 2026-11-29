@@ -786,6 +786,7 @@ function printModel(model) {
 
 /** Print / PDF / Excel buttons for a report. getSpec() returns the report request or null. */
 function exportBar(getSpec) {
+  if (S.profile && S.profile.role === 'User') return null;
   const mk = (label, fn, customClass) => {
     const b = h('button', { class: 'btn ghost ' + (customClass || ''), type: 'button' }, label);
     b.addEventListener('click', async () => {
@@ -1632,7 +1633,8 @@ async function pageZoneList(arg) {
       h('div', { class: 'card' }, h('b', null, 'Zone: ' + d.zoneLabel), h('div', null,
         h('span', { class: 'chip ' + (d.chestFrozen ? '' : 'warn') }, d.chestFrozen ? 'Chest numbers final' : 'Chest numbers temporary'), ' ',
         wide ? h('button', { class: 'btn ghost small', type: 'button', onclick: () => chestAction(d.chestFrozen) }, d.chestFrozen ? 'Unfreeze chest numbers' : 'Freeze chest numbers') : null)),
-      h('div', { class: 'toolbar' },
+     S.profile.role === 'User' ? null :
+     h('div', { class: 'toolbar' },
         schoolNo ? h('b', null, 'This school:') : null,
         schoolNo ? exportBar(() => ({ type: 'school.list', schoolNo })) : null,
         h('b', null, 'Whole zone:'), exportBar(() => ({ type: 'zone.list', zone: zoneKey }))
@@ -1744,7 +1746,8 @@ async function pageCircleList() {
           wide ? h('button', { class: 'btn ghost small', type: 'button', onclick: () => circleChestAction(d.circleChestFrozen) }, d.circleChestFrozen ? 'Unfreeze circle chest numbers' : 'Freeze circle chest numbers') : null
         )
       ),
-      h('div', { class: 'toolbar' },
+      S.profile.role === 'User' ? null :
+     h('div', { class: 'toolbar' },
         zoneKey ? h('b', null, 'This zone:') : null,
         zoneKey ? exportBar(() => ({ type: 'circle.list', zone: zoneKey })) : null,
         h('b', null, 'Whole circle:'),
