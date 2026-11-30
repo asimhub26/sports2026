@@ -3741,8 +3741,8 @@ async function pageUpdate() {
 
     function draw() {
       bar.replaceChildren(
-        wide ? [h('label', null, 'Select zone'), zoneSelect(zoneKey, v => { zoneKey = v; selectedZone = v; S.updZone = v; clearBanner(); load(); })]
-             : h('span', { class: 'chip' }, 'Zone: ' + zoneLabel(zoneKey)),
+        ...(wide ? [h('label', null, 'Select zone'), zoneSelect(zoneKey, v => { zoneKey = v; selectedZone = v; S.updZone = v; clearBanner(); load(); })]
+                 : [h('span', { class: 'chip' }, 'Zone: ' + zoneLabel(zoneKey))]),
         h('input', { placeholder: 'Search school no or name', value: q, oninput: e => { q = e.target.value; fill(); } })
       );
       fill();
@@ -3844,8 +3844,8 @@ async function pageUpdate() {
     function draw() {
       const schOpts = [['', 'All schools']].concat((data.schools || []).map(s => [s.schoolNo, s.schoolNo + ' - ' + s.schoolName]));
       bar.replaceChildren(
-        wide ? [h('label', null, 'Select zone'), select([['', 'All zones']].concat(ZONES.map(z => [z.key, z.label])), zoneKey, v => { zoneKey = v; if (v) { selectedZone = v; S.updZone = v; } schoolFilt = ''; clearBanner(); load(); })]
-             : h('span', { class: 'chip' }, 'Zone: ' + zoneLabel(zoneKey)),
+        ...(wide ? [h('label', null, 'Select zone'), select([['', 'All zones']].concat(ZONES.map(z => [z.key, z.label])), zoneKey, v => { zoneKey = v; if (v) { selectedZone = v; S.updZone = v; } schoolFilt = ''; clearBanner(); load(); })]
+                 : [h('span', { class: 'chip' }, 'Zone: ' + zoneLabel(zoneKey))]),
         h('button', { class: 'btn', type: 'button', onclick: () => { showAdd = !showAdd; drawAddBox(); } }, '+ Add new teacher'),
         select(schOpts, schoolFilt, v => { schoolFilt = v; fill(); }),
         h('input', { placeholder: 'Search teacher or school', value: q, oninput: e => { q = e.target.value; fill(); } })
