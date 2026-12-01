@@ -1032,6 +1032,7 @@ async function go(id) {
   $('#side').classList.remove('open');
   const fn = PAGES[base];
   if (!fn) { setMain(emptyNote('This page is not available.'), 'Not found'); return; }
+ if (base.startsWith('result.') && !base.startsWith('result.create')) launchConfetti();
   try { await fn(arg); } catch (e) { if (e.code !== 'SESSION_EXPIRED') toast(e.message, 'error'); }
 }
 
