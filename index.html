@@ -5196,7 +5196,7 @@ function launchConfetti() {
     new MutationObserver(hideSideScroll).observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script> 
-<!-- Result Page Celebration: Falling Petals, Ribbons, Cups, Medals & Bouncing Big Trophy -->
+<!-- Result Page Celebration: Petals, Ribbons, Cups, Medals & Standing Bouncing Big Trophy -->
 <style>
   #resCelebLayer {
     position: fixed;
@@ -5251,69 +5251,68 @@ function launchConfetti() {
     position: fixed;
     left: 50%;
     top: 54%;
-    width: 260px;
-    aspect-ratio: 240 / 265;
-    transform: translate(-50%, -130vh) scale(0.45);
+    width: 250px;
     pointer-events: none;
-    z-index: 9997;
+    z-index: 9996;
+    visibility: hidden;
     opacity: 0;
-    display: none;
-    filter: drop-shadow(0 14px 28px rgba(180, 83, 9, 0.38));
+    transform: translate(-50%, -120vh) scale(0.4);
+    filter: drop-shadow(0 16px 30px rgba(180, 83, 9, 0.42));
   }
   #resBigTrophyWrap.show {
-    display: block;
-    animation: rcTrophyBounceIn 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    visibility: visible;
+    animation: rcTrophyBounceIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   #resBigTrophyWrap.rebounce {
-    display: block;
-    animation: rcTrophyReBounce 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    visibility: visible;
+    animation: rcTrophyReBounce 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   #resBigTrophyWrap::before {
     content: '';
     position: absolute;
-    inset: 8%;
+    inset: 6%;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(250, 204, 21, 0.55) 0%, rgba(250, 204, 21, 0) 72%);
+    background: radial-gradient(circle, rgba(250, 204, 21, 0.65) 0%, rgba(250, 204, 21, 0) 72%);
     z-index: -1;
   }
 
   @keyframes rcTrophyBounceIn {
     0% {
-      transform: translate(-50%, -130vh) scale(0.45) rotate(-6deg);
+      transform: translate(-50%, -120vh) scale(0.4) rotate(-6deg);
       opacity: 0;
     }
-    36% {
-      transform: translate(-50%, -42%) scale(1.14) rotate(3deg);
+    34% {
+      transform: translate(-50%, -40%) scale(1.18) rotate(3deg);
       opacity: 1;
     }
-    52% {
-      transform: translate(-50%, -68%) scale(0.93) rotate(-2deg);
-      opacity: 0.95;
+    50% {
+      transform: translate(-50%, -72%) scale(0.92) rotate(-2deg);
+      opacity: 0.96;
     }
-    68% {
-      transform: translate(-50%, -46%) scale(1.06) rotate(1deg);
-      opacity: 0.82;
+    66% {
+      transform: translate(-50%, -45%) scale(1.08) rotate(1.5deg);
+      opacity: 0.88;
     }
-    84% {
-      transform: translate(-50%, -55%) scale(0.98) rotate(0deg);
-      opacity: 0.60;
+    82% {
+      transform: translate(-50%, -56%) scale(0.97) rotate(0deg);
+      opacity: 0.68;
     }
     100% {
       transform: translate(-50%, -50%) scale(1) rotate(0deg);
-      opacity: 0.42;
+      opacity: 0.48;
     }
   }
 
   @keyframes rcTrophyReBounce {
-    0%   { transform: translate(-50%, -50%) scale(1); opacity: 0.42; }
-    32%  { transform: translate(-50%, -68%) scale(1.15) rotate(-2deg); opacity: 0.95; }
-    62%  { transform: translate(-50%, -46%) scale(0.95) rotate(2deg); opacity: 0.68; }
-    100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 0.42; }
+    0%   { transform: translate(-50%, -50%) scale(1); opacity: 0.48; }
+    32%  { transform: translate(-50%, -70%) scale(1.18) rotate(-2deg); opacity: 0.98; }
+    62%  { transform: translate(-50%, -45%) scale(0.94) rotate(2deg); opacity: 0.72; }
+    100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 0.48; }
   }
 
   @media (max-width: 640px) {
     #resBigTrophyWrap {
-      width: 205px;
+      width: 200px;
       top: 55%;
     }
     .rc-leaf { width: 10px; height: 14px; }
@@ -5324,35 +5323,31 @@ function launchConfetti() {
 
 <div id="resCelebLayer" aria-hidden="true"></div>
 <div id="resBigTrophyWrap" aria-hidden="true">
-  <svg viewBox="0 0 240 265" style="display:block; width:100%; height:auto;" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="goldCupGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#FEF08A"/>
-        <stop offset="35%" stop-color="#FACC15"/>
-        <stop offset="75%" stop-color="#D97706"/>
-        <stop offset="100%" stop-color="#92400E"/>
-      </linearGradient>
-      <linearGradient id="goldRimGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#CA8A04"/>
-        <stop offset="50%" stop-color="#FEF9C3"/>
-        <stop offset="100%" stop-color="#B45309"/>
-      </linearGradient>
-      <linearGradient id="baseWoodGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#451A03"/>
-        <stop offset="100%" stop-color="#1C1917"/>
-      </linearGradient>
-    </defs>
-    <path d="M62 46 C22 46, 22 112, 68 116" fill="none" stroke="url(#goldCupGrad)" stroke-width="13" stroke-linecap="round"/>
-    <path d="M178 46 C218 46, 218 112, 172 116" fill="none" stroke="url(#goldCupGrad)" stroke-width="13" stroke-linecap="round"/>
-    <path d="M58 34 L182 34 L168 122 C162 152, 140 168, 120 168 C100 168, 78 152, 72 122 Z" fill="url(#goldCupGrad)"/>
-    <path d="M74 44 L94 44 L86 116 C84 132, 92 145, 100 152 C85 144, 76 130, 74 114 Z" fill="#FFFBEB" opacity="0.45"/>
-    <rect x="52" y="26" width="136" height="12" rx="6" fill="url(#goldRimGrad)"/>
-    <polygon points="120,62 129,82 151,85 135,100 139,122 120,111 101,122 105,100 89,85 111,82" fill="#FFFBEB" opacity="0.95"/>
-    <path d="M107 166 L133 166 L138 202 L102 202 Z" fill="url(#goldCupGrad)"/>
-    <ellipse cx="120" cy="204" rx="34" ry="8" fill="url(#goldRimGrad)"/>
-    <rect x="74" y="210" width="92" height="16" rx="4" fill="url(#baseWoodGrad)"/>
-    <rect x="62" y="226" width="116" height="22" rx="5" fill="url(#baseWoodGrad)"/>
-    <rect x="88" y="215" width="64" height="8" rx="2" fill="url(#goldRimGrad)"/>
+  <svg viewBox="0 0 240 265" width="240" height="265" style="display:block; width:100%; height:auto;" xmlns="http://www.w3.org/2000/svg">
+    <!-- Left & Right Golden Handles -->
+    <path d="M62 46 C20 46, 20 112, 68 116" fill="none" stroke="#D97706" stroke-width="14" stroke-linecap="round"/>
+    <path d="M62 46 C23 46, 23 110, 68 114" fill="none" stroke="#FACC15" stroke-width="7" stroke-linecap="round"/>
+    <path d="M178 46 C220 46, 220 112, 172 116" fill="none" stroke="#D97706" stroke-width="14" stroke-linecap="round"/>
+    <path d="M178 46 C217 46, 217 110, 172 114" fill="none" stroke="#FACC15" stroke-width="7" stroke-linecap="round"/>
+    <!-- Main Cup Bowl -->
+    <path d="M58 34 L182 34 L168 122 C162 152, 140 168, 120 168 C100 168, 78 152, 72 122 Z" fill="#F59E0B" stroke="#B45309" stroke-width="3"/>
+    <!-- Inner Golden Highlight -->
+    <path d="M66 38 L142 38 L132 122 C128 146, 116 160, 106 163 C88 156, 75 140, 70 118 Z" fill="#FACC15"/>
+    <!-- Glossy Shine -->
+    <path d="M74 44 L92 44 L85 114 C83 130, 90 143, 98 150 C84 142, 76 128, 74 112 Z" fill="#FEF9C3" opacity="0.75"/>
+    <!-- Top Rim -->
+    <rect x="50" y="25" width="140" height="13" rx="6.5" fill="#FACC15" stroke="#B45309" stroke-width="2.5"/>
+    <rect x="64" y="28" width="90" height="4" rx="2" fill="#FEF9C3" opacity="0.8"/>
+    <!-- Center Star -->
+    <polygon points="120,60 129,80 151,83 135,98 139,120 120,109 101,120 105,98 89,83 111,80" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+    <!-- Stem -->
+    <path d="M106 167 L134 167 L139 202 L101 202 Z" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/>
+    <path d="M110 168 L122 168 L124 201 L107 201 Z" fill="#FACC15"/>
+    <ellipse cx="120" cy="204" rx="35" ry="8" fill="#FACC15" stroke="#B45309" stroke-width="2.5"/>
+    <!-- Pedestal Base -->
+    <rect x="74" y="210" width="92" height="16" rx="4" fill="#451A03"/>
+    <rect x="62" y="226" width="116" height="22" rx="5" fill="#290F02"/>
+    <rect x="88" y="214" width="64" height="8" rx="2" fill="#FACC15"/>
   </svg>
 </div>
 
@@ -5364,7 +5359,7 @@ function launchConfetti() {
   const icons = ['🏆', '🥇', '🥈', '🥉', '🏆', '🏅'];
   let trophyTimer = null;
   let lastTriggerTime = 0;
-  let downX = 0, downY = 0;
+  let touchStartX = 0, touchStartY = 0, isTouchMoved = false;
 
   function isResultViewPage() {
     const activeItem = document.querySelector('.active, [aria-current="page"]');
@@ -5442,13 +5437,24 @@ function launchConfetti() {
         bigTrophy.classList.remove('show', 'rebounce');
         void bigTrophy.offsetWidth;
         bigTrophy.classList.add('show');
-      }, 650);
+      }, 450);
     }
   }
 
-  document.addEventListener('pointerdown', function (e) {
-    downX = e.clientX;
-    downY = e.clientY;
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches && e.touches[0]) {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      isTouchMoved = false;
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches[0]) {
+      if (Math.abs(e.touches[0].clientX - touchStartX) > 12 || Math.abs(e.touches[0].clientY - touchStartY) > 12) {
+        isTouchMoved = true;
+      }
+    }
   }, { passive: true });
 
   document.addEventListener('click', function (e) {
@@ -5456,7 +5462,10 @@ function launchConfetti() {
       hideStandingTrophy();
       return;
     }
-    if (Math.abs(e.clientX - downX) > 14 || Math.abs(e.clientY - downY) > 14) return;
+    if (isTouchMoved) {
+      isTouchMoved = false;
+      return;
+    }
     if (e.target.closest('button, a, input, select, textarea, label, #picZoomOverlay')) return;
     spawnCelebration(e.clientX);
   });
