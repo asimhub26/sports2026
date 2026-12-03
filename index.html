@@ -2486,6 +2486,66 @@ function pageScore(level) {
 
 function pageResultCreate(level) {
   return async function (arg) {
+    if (!document.getElementById('rc-cat-css')) {
+      const st = document.createElement('style');
+      st.id = 'rc-cat-css';
+      st.textContent = `
+        .rc-cat-panel {
+          background: #fff;
+          border: 1px solid #D5E2DA;
+          border-radius: 12px;
+          padding: 12px 14px;
+          margin-bottom: 12px;
+          box-shadow: 0 2px 8px rgba(15, 61, 43, 0.04);
+        }
+        .rc-cat-tabs {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 7px;
+          margin-bottom: 10px;
+        }
+        .rc-cat-btn {
+          padding: 7px 12px;
+          border-radius: 9px;
+          border: 1.5px solid #CBD5E1;
+          background: #F8FAFC;
+          color: #1E293B;
+          font-size: 12.5px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          transition: all 0.15s ease;
+        }
+        .rc-cat-btn:hover { border-color: #1F6B4A; background: #F0FDF4; }
+        .rc-cat-btn.active {
+          background: #0F3D2B;
+          color: #fff;
+          border-color: #0F3D2B;
+          box-shadow: 0 2px 6px rgba(15, 61, 43, 0.2);
+        }
+        .rc-cat-count {
+          font-size: 11px;
+          padding: 1px 6px;
+          border-radius: 999px;
+          background: rgba(15, 23, 42, 0.08);
+          color: inherit;
+        }
+        .rc-cat-btn.active .rc-cat-count { background: rgba(255, 255, 255, 0.2); }
+        .rc-cat-btn.done:not(.active) { border-color: #86EFAC; background: #F0FDF4; color: #166534; }
+        .rc-sub-filters {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px;
+          padding-top: 8px;
+          border-top: 1px dashed #E2E8F0;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
     let zoneKey = level === 'zone' ? (arg || S.profile.zone || ZONES[0].key) : '';
     const root = h('div'), box = h('div');
     root.append(box);
@@ -2503,15 +2563,37 @@ function pageResultCreate(level) {
     if (!form.rows.length) {
       const waitMsg = level === 'district'
         ? 'District List-এ এখনো কোনো ক্যান্ডিডেট নেই। Subdivision Result-এ 1st বা 2nd এন্ট্রি করলে ক্যান্ডিডেট অটোমেটিক এখানে চলে আসবে।'
-        : 'State Level List-এ এখনো কোনো ক্যান্ডিডেট নেই। District Result-এ 1st বা 2nd এন্ট্রি করলে ক্যান্ডিডেট অটোমেটিক এখানে চলে আসবে।';
+        : level === 'state'
+          ? 'State Level List-এ এখনো কোনো ক্যান্ডিডেট নেই। District Result-এ 1st বা 2nd এন্ট্রি করলে ক্যান্ডিডেট অটোমেটিক এখানে চলে আসবে।'
+          : 'এই পর্যায়ে রেজাল্ট এন্ট্রির জন্য কোনো ইভেন্ট বা ক্যান্ডিডেট পাওয়া যায়নি।';
       box.append(h('div', { class: 'note' }, waitMsg));
       return;
     }
 
     const orig = form.rows.map(r => String(r.chestNo)), cur = form.rows.map(r => String(r.chestNo));
     const inputs = [];
+    const rowEls = [];
     const canEdit = form.chestFinal && !form.locked;
     const isZoneAdmin = level === 'zone' && S.profile.role === 'Zone Admin';
+
+    const catKeyOf = r => String(r.group || '').trim() + '|' + String(r.gender || '').trim();
+    const catLabelOf = r => 'Group ' + String(r.group || '').trim() + ' · ' + String(r.gender || '').trim();
+
+    // Build ordered unique categories from form.rows
+    const categories = [];
+    const seenCats = new Set();
+    form.rows.forEach(r => {
+      const k = catKeyOf(r);
+      if (!seenCats.has(k)) {
+        seenCats.add(k);
+        categories.push({ key: k, label: catLabelOf(r), group: r.group, gender: r.gender });
+      }
+    });
+
+    let selectedCat = categories.length ? categories[0].key : 'ALL';
+    let selectedEvent = '';
+    let searchQuery = '';
+    let pendingOnly = false;
 
     const allowedSets = form.rows.map(r => new Set(String(r.options || '').split(',').map(x => x.trim()).filter(Boolean)));
 
@@ -2528,12 +2610,11 @@ function pageResultCreate(level) {
         errMsg = r.group + ' ' + r.gender + ' ' + r.event + ' (' + r.position + '): চেস্ট নম্বর ' + val + ' এই ইভেন্টে নেই।' +
           (r.options ? ' সঠিক চেস্ট নম্বর: ' + r.options : ' এই ইভেন্টে কোনো ক্যান্ডিডেট নেই।');
       } else {
-        // Check duplicate chest number within the same event (1st / 2nd / 3rd)
         const dupIdx = form.rows.findIndex((other, j) =>
           j !== i && other.group === r.group && other.gender === r.gender && other.event === r.event && String(cur[j] || '').trim() === val
         );
         if (dupIdx >= 0) {
-          errMsg = r.group + ' ' + r.gender + ' ' + r.event + ': চেস্ট নম্বর ' + val + ' ইতিমধ্যেই ' + form.rows[dupIdx].position + ' পজিশনে দেওয়া হয়েছে। একই চেস্ট নম্বর দুবার দেওয়া যাবে না।';
+          errMsg = r.group + ' ' + r.gender + ' ' + r.event + ': চেস্ট নম্বর ' + val + ' ইতিমধ্যেই ' + form.rows[dupIdx].position + ' পজিশনে দেওয়া হয়েছে। একই চেস্ট নম্বর দুবার দেওয়া যাবে না।';
         }
       }
       if (errMsg) {
@@ -2553,7 +2634,76 @@ function pageResultCreate(level) {
       return null;
     };
 
-    const tbody = h('tbody', null, form.rows.map((r, i) => {
+    const catTabsBox = h('div', { class: 'rc-cat-tabs' });
+    const eventSelectWrap = h('span');
+    const tbody = h('tbody');
+
+    function updateCategoryTabs() {
+      const totalAll = form.rows.length;
+      const filledAll = cur.filter(v => String(v || '').trim() !== '').length;
+
+      const btns = [
+        h('button', {
+          type: 'button',
+          class: 'rc-cat-btn' + (selectedCat === 'ALL' ? ' active' : '') + (filledAll === totalAll && totalAll > 0 ? ' done' : ''),
+          onclick: () => {
+            selectedCat = 'ALL';
+            selectedEvent = '';
+            rebuildEventDropdown();
+            updateCategoryTabs();
+            renderFilteredRows();
+          }
+        }, 'All Categories', h('span', { class: 'rc-cat-count' }, filledAll + '/' + totalAll))
+      ];
+
+      categories.forEach(cat => {
+        let tot = 0, fil = 0, unsaved = false;
+        form.rows.forEach((r, idx) => {
+          if (catKeyOf(r) === cat.key) {
+            tot++;
+            if (String(cur[idx] || '').trim() !== '') fil++;
+            if (cur[idx] !== orig[idx]) unsaved = true;
+          }
+        });
+        btns.push(
+          h('button', {
+            type: 'button',
+            class: 'rc-cat-btn' + (selectedCat === cat.key ? ' active' : '') + (fil === tot && tot > 0 ? ' done' : ''),
+            onclick: () => {
+              selectedCat = cat.key;
+              selectedEvent = '';
+              rebuildEventDropdown();
+              updateCategoryTabs();
+              renderFilteredRows();
+            }
+          },
+            cat.label + (unsaved ? ' •' : ''),
+            h('span', { class: 'rc-cat-count' }, fil + '/' + tot)
+          )
+        );
+      });
+
+      catTabsBox.replaceChildren(...btns);
+    }
+
+    function rebuildEventDropdown() {
+      const evList = [...new Set(
+        form.rows
+          .filter(r => selectedCat === 'ALL' || catKeyOf(r) === selectedCat)
+          .map(r => r.event)
+          .filter(Boolean)
+      )];
+      const opts = [['', 'All Events (' + evList.length + ')']].concat(evList.map(ev => [ev, ev]));
+      eventSelectWrap.replaceChildren(
+        select(opts, selectedEvent, v => {
+          selectedEvent = v;
+          renderFilteredRows();
+        })
+      );
+    }
+
+    form.rows.forEach((r, i) => {
+      const tr = h('tr');
       const inp = h('input', {
         inputmode: 'numeric', maxlength: 5, value: r.chestNo === '' ? '' : String(r.chestNo),
         disabled: !canEdit, 'aria-label': 'Chest no for row ' + r.n,
@@ -2564,14 +2714,80 @@ function pageResultCreate(level) {
           cur[i] = e.target.value;
           inp.classList.remove('inp-err');
           inp.dataset.warned = '';
-          inp.closest('tr').style.background = cur[i] !== orig[i] ? '#FFFBEA' : '';
+          tr.style.background = cur[i] !== orig[i] ? '#FFFBEA' : '';
+          updateCategoryTabs();
         },
         onblur: () => { if (canEdit) validateResultCell(i, true); }
       });
       inputs.push(inp);
       const slNo = (level === 'district' || level === 'state') ? (i + 1) : r.n;
-      return h('tr', null, h('td', null, slNo), h('td', null, r.group), h('td', null, r.gender), h('td', null, r.event), h('td', null, r.position), h('td', null, inp));
-    }));
+      tr.append(
+        h('td', null, slNo),
+        h('td', null, r.group),
+        h('td', null, r.gender),
+        h('td', null, r.event),
+        h('td', null, r.position),
+        h('td', null, inp)
+      );
+      rowEls.push(tr);
+    });
+
+    function renderFilteredRows() {
+      const q = searchQuery.trim().toLowerCase();
+      const visible = [];
+      form.rows.forEach((r, i) => {
+        if (selectedCat !== 'ALL' && catKeyOf(r) !== selectedCat) return;
+        if (selectedEvent && r.event !== selectedEvent) return;
+        if (pendingOnly && String(cur[i] || '').trim() !== '') return;
+        if (q) {
+          const hay = [r.group, r.gender, r.event, r.position, cur[i], r.options].join(' ').toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+        visible.push(rowEls[i]);
+      });
+
+      if (!visible.length) {
+        tbody.replaceChildren(
+          h('tr', null, h('td', { colspan: 6 }, emptyNote('এই ক্যাটাগরি বা ফিল্টারে কোনো ইভেন্ট পাওয়া যায়নি।')))
+        );
+      } else {
+        tbody.replaceChildren(...visible);
+      }
+    }
+
+    const searchInp = h('input', {
+      placeholder: 'Search event or chest no...',
+      style: { maxWidth: '220px' },
+      oninput: e => {
+        searchQuery = e.target.value;
+        renderFilteredRows();
+      }
+    });
+
+    const pendingChk = h('label', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '13px', cursor: 'pointer' } },
+      h('input', {
+        type: 'checkbox',
+        onchange: e => {
+          pendingOnly = e.target.checked;
+          renderFilteredRows();
+        }
+      }),
+      'Show pending only'
+    );
+
+    const catPanel = h('div', { class: 'rc-cat-panel' },
+      catTabsBox,
+      h('div', { class: 'rc-sub-filters' },
+        h('strong', { style: { fontSize: '12.5px', color: '#0F3D2B' } }, 'Filter:'),
+        eventSelectWrap,
+        searchInp,
+        pendingChk
+      )
+    );
+
+    updateCategoryTabs();
+    rebuildEventDropdown();
+    renderFilteredRows();
 
     const msg = h('div');
     if (form.locked) box.append(h('div', { class: 'note bad' }, 'This page is locked by admin. You can look at the result, but you cannot save any change.'));
@@ -2592,17 +2808,18 @@ function pageResultCreate(level) {
         ? 'Chest numbers of this zone are not final yet. They become final after every school does Final Submit.'
         : 'Circle chest numbers are not final yet. Circle Admin must freeze them first (Zone List / Judgement pages).';
     } else if (level === 'subdivision') {
-      infoText = 'যেসব ইভেন্টে আমাদের ক্যান্ডিডেট জয়লাভ করেছে, শুধুমাত্র সেই ঘরগুলোতে Subdivision List-এর Chest No বসিয়ে Save করুন। 1st ও 2nd স্থানাধিকারী অটোমেটিক District List-এ চলে যাবে (3rd হলে যাবে না)।';
+      infoText = 'যেসব ইভেন্টে আমাদের ক্যান্ডিডেট জয়লাভ করেছে, শুধুমাত্র সেই ঘরগুলোতে Subdivision List-এর Chest No বসিয়ে Save করুন। 1st ও 2nd স্থানাধিকারী অটোমেটিক District List-এ চলে যাবে (3rd হলে যাবে না)।';
     } else if (level === 'district') {
-      infoText = 'শুধুমাত্র District List-এ থাকা ইভেন্টগুলো এখানে দেখানো হচ্ছে। District List-এর Chest No বসিয়ে Save করুন। 1st ও 2nd স্থানাধিকারী অটোমেটিক State Level List-এ চলে যাবে (3rd হলে যাবে না)।';
+      infoText = 'শুধুমাত্র District List-এ থাকা ইভেন্টগুলো এখানে দেখানো হচ্ছে। District List-এর Chest No বসিয়ে Save করুন। 1st ও 2nd স্থানাধিকারী অটোমেটিক State Level List-এ চলে যাবে (3rd হলে যাবে না)।';
     } else if (level === 'state') {
-      infoText = 'শুধুমাত্র State Level List-এ থাকা ইভেন্টগুলো এখানে দেখানো হচ্ছে। State Level List-এর Chest No বসিয়ে Save করুন।';
+      infoText = 'শুধুমাত্র State Level List-এ থাকা ইভেন্টগুলো এখানে দেখানো হচ্ছে। State Level List-এর Chest No বসিয়ে Save করুন।';
     } else {
       infoText = 'Enter the chest number only. The faint numbers in each box are the chest numbers that can be entered for that event. It is saved in the ' + (level === 'zone' ? zoneLabel(zoneKey) + ' column' : 'Circle column') + ' of the Result Entry sheet. Names and points are shown on the Result and Points pages.';
     }
 
     box.append(
       h('div', { class: 'note' + (form.chestFinal ? ' ok' : ' bad') }, infoText),
+      catPanel,
       msg,
       h('div', { class: 'tw' }, h('table', { class: 't', style: { width: 'auto' } },
         h('thead', null, h('tr', null, ['Sl no', 'Group', 'Gender', 'Event', 'Position', 'Chest No'].map(x => h('th', null, x)))), tbody)),
@@ -2613,6 +2830,16 @@ function pageResultCreate(level) {
       for (let i = 0; i < form.rows.length; i++) {
         const err = validateResultCell(i, false);
         if (err) {
+          // ভুল ঘরটি অন্য ক্যাটাগরিতে লুকানো থাকলে অটোমেটিক সেই ক্যাটাগরিতে নিয়ে যাবে
+          const errCat = catKeyOf(form.rows[i]);
+          if (selectedCat !== 'ALL' && selectedCat !== errCat) {
+            selectedCat = errCat;
+            selectedEvent = '';
+            pendingOnly = false;
+            rebuildEventDropdown();
+            updateCategoryTabs();
+            renderFilteredRows();
+          }
           toast('❌ ' + err, 'error');
           inputs[i].focus();
           return;
@@ -2628,7 +2855,13 @@ function pageResultCreate(level) {
         toast('Result saved (' + res.changed + ' change' + (res.changed === 1 ? '' : 's') + ').', 'ok');
         return pageResultCreate(level)(arg);
       }
-      res.form.rows.forEach((row, i) => { orig[i] = cur[i] = String(row.chestNo); inputs[i].value = orig[i]; inputs[i].closest('tr').style.background = ''; });
+      res.form.rows.forEach((row, i) => {
+        orig[i] = cur[i] = String(row.chestNo);
+        inputs[i].value = orig[i];
+        rowEls[i].style.background = '';
+      });
+      updateCategoryTabs();
+      renderFilteredRows();
       toast('Result saved (' + res.changed + ' change' + (res.changed === 1 ? '' : 's') + ').', 'ok');
       if (res.warnings && res.warnings.length) msg.replaceChildren(h('div', { class: 'note bad' }, res.warnings.join(' ')));
     }
@@ -2638,11 +2871,11 @@ function pageResultCreate(level) {
       if (hasUnsaved) {
         return toast('আগে Save result-এ ক্লিক করে পরিবর্তনগুলো সেভ করুন, তারপর Final submit করুন।', 'error');
       }
-      if (!confirm('আপনি কি নিশ্চিত? Final submit করলে আপনার Create result মেনু লক হয়ে যাবে এবং আর কোনো পরিবর্তন করতে পারবেন না।')) return;
+      if (!confirm('আপনি কি নিশ্চিত? Final submit করলে আপনার Create result মেনু লক হয়ে যাবে এবং আর কোনো পরিবর্তন করতে পারবেন না।')) return;
       msg.replaceChildren();
       const r = await busyTry(() => call('apiZoneResultFinalSubmit'));
       if (!r.ok) { msg.replaceChildren(h('div', { class: 'note bad' }, r.error.message)); toast(r.error.message, 'error'); return; }
-      toast('Final submit সফল হয়েছে। আপনার Create result মেনু এখন লক হয়ে গেছে।', 'ok');
+      toast('Final submit সফল হয়েছে। আপনার Create result মেনু এখন লক হয়ে গেছে।', 'ok');
       if (typeof onPageLocked === 'function') onPageLocked();
       else location.reload();
     }
