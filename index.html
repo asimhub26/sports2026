@@ -5196,5 +5196,252 @@ function launchConfetti() {
     new MutationObserver(hideSideScroll).observe(document.documentElement, { childList: true, subtree: true });
   })();
 </script> 
+ <!-- Result Page Celebration: Falling Petals, Ribbons, Cups, Medals & Standing Bouncing Trophy -->
+<style>
+  #resCelebLayer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 9998;
+  }
+  .rc-fall-item {
+    position: absolute;
+    top: -45px;
+    will-change: transform, opacity;
+    animation: rcDrop linear forwards;
+  }
+  /* Kuchi kuchi pata (Leaf / Petal shape) */
+  .rc-leaf {
+    width: 13px;
+    height: 18px;
+    border-radius: 0 75% 0 75%;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+  }
+  /* Rongin Ribbon */
+  .rc-ribbon {
+    width: 8px;
+    height: 26px;
+    border-radius: 4px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+  }
+  /* Cup & Medal Icon */
+  .rc-icon {
+    font-size: 22px;
+    line-height: 1;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.18));
+  }
+  @keyframes rcDrop {
+    0% {
+      transform: translate3d(0, -30px, 0) rotate(0deg) rotateY(0deg);
+      opacity: 1;
+    }
+    50% {
+      transform: translate3d(var(--sway, 35px), 52vh, 0) rotate(360deg) rotateY(180deg);
+      opacity: 1;
+    }
+    85% {
+      opacity: 0.95;
+    }
+    100% {
+      transform: translate3d(calc(var(--sway, 35px) * -0.7), 108vh, 0) rotate(720deg) rotateY(360deg);
+      opacity: 0;
+    }
+  }
+
+  /* Shesh-e Background-e Danriye Thaka Boro Cup */
+  #resBigTrophyWrap {
+    position: fixed;
+    left: 50%;
+    top: 54%;
+    transform: translate(-50%, -50%) scale(0);
+    width: min(310px, 68vw);
+    pointer-events: none;
+    z-index: 9990;
+    opacity: 0;
+    filter: drop-shadow(0 14px 28px rgba(217, 119, 6, 0.28));
+  }
+  #resBigTrophyWrap.show {
+    animation: rcTrophyBounceIn 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  #resBigTrophyWrap.rebounce {
+    animation: rcTrophyReBounce 0.75s ease forwards;
+  }
+  @keyframes rcTrophyBounceIn {
+    0% {
+      transform: translate(-50%, -95%) scale(0.2);
+      opacity: 0;
+    }
+    45% {
+      transform: translate(-50%, -44%) scale(1.08);
+      opacity: 0.24;
+    }
+    65% {
+      transform: translate(-50%, -56%) scale(0.95);
+      opacity: 0.22;
+    }
+    82% {
+      transform: translate(-50%, -48%) scale(1.03);
+      opacity: 0.21;
+    }
+    100% {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 0.20;
+    }
+  }
+  @keyframes rcTrophyReBounce {
+    0%   { transform: translate(-50%, -50%) scale(1); opacity: 0.20; }
+    35%  { transform: translate(-50%, -62%) scale(1.12); opacity: 0.28; }
+    65%  { transform: translate(-50%, -47%) scale(0.96); opacity: 0.22; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0.20; }
+  }
+</style>
+
+<div id="resCelebLayer" aria-hidden="true"></div>
+<div id="resBigTrophyWrap" aria-hidden="true">
+  <svg viewBox="0 0 240 260" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="goldCupGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FEF08A"/>
+        <stop offset="35%" stop-color="#FACC15"/>
+        <stop offset="75%" stop-color="#D97706"/>
+        <stop offset="100%" stop-color="#92400E"/>
+      </linearGradient>
+      <linearGradient id="goldRimGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#CA8A04"/>
+        <stop offset="50%" stop-color="#FEF9C3"/>
+        <stop offset="100%" stop-color="#B45309"/>
+      </linearGradient>
+      <linearGradient id="baseWoodGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#451A03"/>
+        <stop offset="100%" stop-color="#1C1917"/>
+      </linearGradient>
+    </defs>
+    <!-- Left & Right Handles -->
+    <path d="M62 46 C22 46, 22 112, 68 116" fill="none" stroke="url(#goldCupGrad)" stroke-width="13" stroke-linecap="round"/>
+    <path d="M178 46 C218 46, 218 112, 172 116" fill="none" stroke="url(#goldCupGrad)" stroke-width="13" stroke-linecap="round"/>
+    <!-- Main Cup Bowl -->
+    <path d="M58 34 L182 34 L168 122 C162 152, 140 168, 120 168 C100 168, 78 152, 72 122 Z" fill="url(#goldCupGrad)"/>
+    <!-- Top Rim -->
+    <rect x="52" y="26" width="136" height="12" rx="6" fill="url(#goldRimGrad)"/>
+    <!-- Center Star -->
+    <polygon points="120,62 129,82 151,85 135,100 139,122 120,111 101,122 105,100 89,85 111,82" fill="#FFFBEB" opacity="0.92"/>
+    <!-- Stem -->
+    <path d="M107 166 L133 166 L138 202 L102 202 Z" fill="url(#goldCupGrad)"/>
+    <ellipse cx="120" cy="204" rx="34" ry="8" fill="url(#goldRimGrad)"/>
+    <!-- Pedestal Base -->
+    <rect x="74" y="210" width="92" height="16" rx="4" fill="url(#baseWoodGrad)"/>
+    <rect x="62" y="226" width="116" height="22" rx="5" fill="url(#baseWoodGrad)"/>
+    <rect x="88" y="215" width="64" height="8" rx="2" fill="url(#goldRimGrad)"/>
+  </svg>
+</div>
+
+<script>
+(function () {
+  const layer = document.getElementById('resCelebLayer');
+  const bigTrophy = document.getElementById('resBigTrophyWrap');
+  const colors = ['#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6', '#FACC15', '#14B8A6'];
+  const icons = ['🏆', '🥇', '🥈', '🥉', '🏆', '🏅'];
+  let trophyTimer = null;
+  let lastTriggerTime = 0;
+
+  function isResultViewPage() {
+    const headings = document.querySelectorAll('h1, h2, h3, .page-title, header');
+    for (let i = 0; i < headings.length; i++) {
+      const txt = (headings[i].textContent || '').trim();
+      if (/result/i.test(txt) && !/create/i.test(txt)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function hideStandingTrophy() {
+    clearTimeout(trophyTimer);
+    bigTrophy.classList.remove('show', 'rebounce');
+  }
+
+  function spawnCelebration(tapX) {
+    const now = Date.now();
+    if (now - lastTriggerTime < 350) return;
+    lastTriggerTime = now;
+
+    const totalPieces = 58;
+    for (let i = 0; i < totalPieces; i++) {
+      const el = document.createElement('span');
+      el.className = 'rc-fall-item';
+
+      const kindRoll = Math.random();
+      if (kindRoll < 0.42) {
+        // Kuchi kuchi pata
+        el.classList.add('rc-leaf');
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        const sc = 0.75 + Math.random() * 0.75;
+        el.style.width = (12 * sc) + 'px';
+        el.style.height = (17 * sc) + 'px';
+      } else if (kindRoll < 0.76) {
+        // Ribbon
+        el.classList.add('rc-ribbon');
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.height = (20 + Math.random() * 16) + 'px';
+      } else {
+        // Cup & Medal
+        el.classList.add('rc-icon');
+        el.textContent = icons[Math.floor(Math.random() * icons.length)];
+        el.style.fontSize = (18 + Math.random() * 10) + 'px';
+      }
+
+      // Puro screen jure + touch point-er ashepashe chhoriye porbe
+      const useTapSpread = typeof tapX === 'number' && Math.random() < 0.35;
+      const startLeft = useTapSpread
+        ? Math.max(2, Math.min(96, ((tapX / window.innerWidth) * 100) + (Math.random() * 34 - 17)))
+        : (Math.random() * 98);
+
+      el.style.left = startLeft + 'vw';
+      el.style.setProperty('--sway', (Math.random() * 110 - 55).toFixed(0) + 'px');
+
+      const duration = (2.3 + Math.random() * 1.9).toFixed(2);
+      const delay = (Math.random() * 0.75).toFixed(2);
+      el.style.animationDuration = duration + 's';
+      el.style.animationDelay = delay + 's';
+
+      layer.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, (parseFloat(duration) + parseFloat(delay) + 0.2) * 1000);
+    }
+
+    // Sab sheshe boro cup bounce kore background-e danriye jabe
+    clearTimeout(trophyTimer);
+    if (bigTrophy.classList.contains('show')) {
+      bigTrophy.classList.remove('rebounce');
+      void bigTrophy.offsetWidth;
+      bigTrophy.classList.add('rebounce');
+    } else {
+      trophyTimer = setTimeout(() => {
+        if (!isResultViewPage()) return;
+        bigTrophy.classList.remove('show', 'rebounce');
+        void bigTrophy.offsetWidth;
+        bigTrophy.classList.add('show');
+      }, 1500);
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!isResultViewPage()) {
+      hideStandingTrophy();
+      return;
+    }
+    // Filter dropdown, button ba zoom modal-e click korle normal kaj cholbe
+    if (e.target.closest('button, a, input, select, textarea, label, #picZoomOverlay')) return;
+    spawnCelebration(e.clientX);
+  });
+
+  // Onno menu/page-e gele standing cup auto bondho hoye jabe
+  new MutationObserver(function () {
+    if (!isResultViewPage() && bigTrophy.classList.contains('show')) {
+      hideStandingTrophy();
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
