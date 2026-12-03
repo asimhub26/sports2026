@@ -4789,5 +4789,145 @@ function launchConfetti() {
 }
  
 </script>
+
+ <!-- Admin Photo Touch / Click Zoom Modal -->
+<style>
+  header img, .topbar img, .card img, .admin-pic, .avatar, .profile-pic {
+    cursor: zoom-in;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  header img:hover, .topbar img:hover, .card img:hover, .admin-pic:hover, .avatar:hover, .profile-pic:hover {
+    transform: scale(1.04);
+  }
+  #picZoomOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.86);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    z-index: 99999;
+    cursor: zoom-out;
+    animation: pzFadeIn 0.18s ease;
+  }
+  #picZoomOverlay.open { display: flex; }
+  #picZoomBox {
+    position: relative;
+    max-width: 92vw;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: default;
+  }
+  #picZoomImg {
+    max-width: 90vw;
+    max-height: 78vh;
+    border-radius: 14px;
+    border: 3px solid #ffffff;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    object-fit: contain;
+    background: #fff;
+  }
+  #picZoomCaption {
+    color: #F8FAFC;
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 12px;
+    text-align: center;
+    background: rgba(15, 61, 43, 0.9);
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  #picZoomClose {
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: #DC2626;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  @keyframes pzFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+</style>
+
+<div id="picZoomOverlay" role="dialog" aria-modal="true">
+  <div id="picZoomBox">
+    <button id="picZoomClose" type="button" title="Close">&times;</button>
+    <img id="picZoomImg" src="" alt="Admin Photo">
+    <div id="picZoomCaption"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const overlay = document.getElementById('picZoomOverlay');
+  const box = document.getElementById('picZoomBox');
+  const zoomImg = document.getElementById('picZoomImg');
+  const caption = document.getElementById('picZoomCaption');
+  const closeBtn = document.getElementById('picZoomClose');
+
+  function closeZoom() {
+    overlay.classList.remove('open');
+    zoomImg.src = '';
+  }
+
+  function getHighResUrl(src) {
+    // Google Drive / Googleusercontent thumbnail hole boro resolution load korbe
+    return src
+      .replace(/=s\d+(-c)?/g, '=s800')
+      .replace(/([?&]sz=w)\d+/i, '$1800');
+  }
+
+  document.addEventListener('click', function (e) {
+    const img = e.target.closest('img');
+    if (!img || img.id === 'picZoomImg') return;
+    if (img.dataset.noZoom === '1') return;
+    if ((img.naturalWidth && img.naturalWidth < 24) || (img.width && img.width < 24)) return;
+
+    const rawSrc = img.currentSrc || img.src;
+    if (!rawSrc) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const hdSrc = getHighResUrl(rawSrc);
+    zoomImg.onerror = function () { zoomImg.src = rawSrc; };
+    zoomImg.src = hdSrc;
+
+    const label = (img.alt && img.alt.trim()) || (img.title && img.title.trim()) || 'Admin Photo';
+    caption.textContent = label;
+    caption.style.display = label ? 'block' : 'none';
+
+    overlay.classList.add('open');
+  });
+
+  closeBtn.addEventListener('click', closeZoom);
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) closeZoom();
+  });
+  box.addEventListener('click', function (e) {
+    e.stopPropagation();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && overlay.classList.contains('open')) closeZoom();
+  });
+})();
+</script>
+ 
 </body>
 </html>
