@@ -1648,20 +1648,271 @@ async function pageZoneList(arg) {
 }
 
  /* ====================== School Admin: Student Code Entry (Circle Candidates Only) ====================== */
+/* ====================== School Admin: Student Code Entry (14-Digit Validation + English UI) ====================== */
 async function pageStudentCode() {
+  if (!document.getElementById('sc-pretty-css')) {
+    const st = document.createElement('style');
+    st.id = 'sc-pretty-css';
+    st.textContent = `
+      .sc-hero {
+        background: linear-gradient(135deg, #0F3D2B 0%, #1F6B4A 100%);
+        color: #fff;
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        box-shadow: 0 4px 14px rgba(15, 61, 43, 0.14);
+      }
+      .sc-hero-title { font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+      .sc-hero-sub { font-size: 12.5px; opacity: 0.9; margin-top: 3px; }
+      .sc-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+      .sc-stat-pill {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+      .sc-stat-pill.ok { background: #DCFCE7; color: #14532D; border-color: #86EFAC; }
+      .sc-stat-pill.pend { background: #FEF3C7; color: #78350F; border-color: #FDE68A; }
+
+      .sc-bar {
+        background: #fff;
+        border: 1px solid #DDE5DF;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+      }
+      .sc-bar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .sc-search-inp {
+        padding: 8px 12px;
+        border: 1.5px solid #CBD5E1;
+        border-radius: 8px;
+        font-size: 13.5px;
+        width: 225px;
+        outline: none;
+      }
+      .sc-search-inp:focus { border-color: #1F6B4A; box-shadow: 0 0 0 3px rgba(31, 107, 74, 0.14); }
+
+      .sc-tab {
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid #D5E2DA;
+        background: #F8FAFC;
+        color: #334155;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .sc-tab.active { background: #0F3D2B; color: #fff; border-color: #0F3D2B; }
+
+      .sc-table-card {
+        background: #fff;
+        border: 1px solid #D5E2DA;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 18px rgba(15, 61, 43, 0.06);
+      }
+      .sc-table-head-bar {
+        padding: 12px 16px;
+        background: #F4FAF7;
+        border-bottom: 1px solid #DCE8E1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .sc-table-scroll { width: 100%; overflow-x: auto; }
+      .sc-table { width: 100%; border-collapse: collapse; min-width: 890px; }
+      .sc-table thead th {
+        background: #0F3D2B;
+        color: #fff;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.45px;
+        padding: 12px 10px;
+        text-align: center;
+        white-space: nowrap;
+      }
+      .sc-table thead th.left { text-align: left; }
+      .sc-table tbody td {
+        padding: 10px 10px;
+        border-bottom: 1px solid #E8F0EC;
+        font-size: 13.5px;
+        color: #1E293B;
+        text-align: center;
+        vertical-align: middle;
+      }
+      .sc-table tbody td.left { text-align: left; }
+      .sc-table tbody tr:nth-child(even) { background: #FAFDFB; }
+      .sc-table tbody tr:hover { background: #ECF7F1; }
+      .sc-table tbody tr.sc-saved-row { background: #F0FDF4; }
+      .sc-table tbody tr.sc-saved-row:hover { background: #DCFCE7; }
+
+      .sc-chest-badge {
+        display: inline-block;
+        min-width: 40px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #E6F4EC;
+        color: #0F3D2B;
+        border: 1px solid #B7DEC8;
+        font-weight: 800;
+        font-size: 13px;
+      }
+      .sc-stu-name { font-weight: 700; color: #0F172A; font-size: 13.8px; }
+      .sc-stu-sub { font-size: 12px; color: #64748B; margin-top: 2px; }
+      .sc-pill {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: #F1F5F9;
+        color: #334155;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .sc-ev-tag {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: #FEF9C3;
+        color: #854D0E;
+        border: 1px solid #FDE68A;
+        font-size: 11.5px;
+        font-weight: 600;
+        margin: 2px 3px 2px 0;
+        white-space: nowrap;
+      }
+      .sc-code-inp {
+        width: 195px;
+        padding: 7px 10px;
+        border: 1.5px solid #CBD5E1;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #0F3D2B;
+        background: #fff;
+        transition: all 0.15s ease;
+      }
+      .sc-code-inp:focus {
+        border-color: #1F6B4A;
+        box-shadow: 0 0 0 3px rgba(31, 107, 74, 0.16);
+        outline: none;
+      }
+      .sc-code-inp.done { border-color: #16A34A; background: #F8FAFC; }
+      .sc-code-inp.err {
+        border-color: #DC2626 !important;
+        background: #FEF2F2 !important;
+        color: #991B1B !important;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14) !important;
+      }
+      .sc-status {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        margin-top: 4px;
+      }
+      .sc-status.ok { background: #DCFCE7; color: #166534; }
+      .sc-status.pend { background: #FEF3C7; color: #92400E; }
+      .sc-status.err { background: #FEE2E2; color: #B91C1C; }
+
+      .sc-act-btn {
+        padding: 7px 14px;
+        border-radius: 8px;
+        border: none;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        background: #1F6B4A;
+        color: #fff;
+        transition: background 0.15s;
+        white-space: nowrap;
+      }
+      .sc-act-btn:hover { background: #0F3D2B; }
+      .sc-act-btn.upd { background: #0284C7; }
+      .sc-act-btn.upd:hover { background: #0369A1; }
+    `;
+    document.head.appendChild(st);
+  }
+
   const root = h('div');
-  const searchBar = h('div', { class: 'toolbar' });
+  const heroBox = h('div');
+  const searchBar = h('div');
   const checkResult = h('div');
   const listArea = h('div');
-  root.append(searchBar, checkResult, listArea);
+  root.append(heroBox, searchBar, checkResult, listArea);
   setMain(root, 'Student Code (Circle Level Candidates)');
 
   let candidates = [];
-  const showDob = d => (typeof fmtDateDisplay === 'function' ? fmtDateDisplay(d) : (d || '-'));
+  let schoolTitle = '';
+  let filterMode = 'ALL'; // ALL | PENDING | SAVED
+  let lastSearchedChest = '';
+  const rowInputs = new Map();
 
-  async function saveSingle(item, codeVal) {
-    const val = String(codeVal || '').trim();
-    if (!val) return toast('দয়া করে Student ID / Code লিখুন।', 'error');
+  const showDob = d => (typeof fmtDateDisplay === 'function' ? fmtDateDisplay(d) : (d || '-'));
+  const isValid14Digit = v => /^\d{14}$/.test(String(v || '').trim());
+
+  function bindLiveValidation(inp, statusBox, item) {
+    const updateState = () => {
+      const val = String(inp.value || '').trim();
+      const savedVal = String(item.studentCode || '').trim();
+      inp.classList.remove('err', 'done');
+
+      if (!val) {
+        statusBox.replaceChildren(h('span', { class: 'sc-status pend' }, 'Pending'));
+        return;
+      }
+      if (!/^\d+$/.test(val)) {
+        inp.classList.add('err');
+        statusBox.replaceChildren(h('span', { class: 'sc-status err' }, 'Error: Digits (0-9) only'));
+        return;
+      }
+      if (val.length !== 14) {
+        inp.classList.add('err');
+        statusBox.replaceChildren(
+          h('span', { class: 'sc-status err' }, 'Error: Must be 14 digits (' + val.length + '/14)')
+        );
+        return;
+      }
+      inp.classList.add('done');
+      if (val === savedVal) {
+        statusBox.replaceChildren(h('span', { class: 'sc-status ok' }, 'Saved'));
+      } else {
+        statusBox.replaceChildren(h('span', { class: 'sc-status ok' }, 'Valid 14-digit ID'));
+      }
+    };
+
+    inp.addEventListener('input', updateState);
+    inp.addEventListener('blur', updateState);
+    updateState();
+    return updateState;
+  }
+
+  async function saveSingle(item, inp, validateFn) {
+    const val = String(inp.value || '').trim();
+    if (!isValid14Digit(val)) {
+      if (validateFn) validateFn();
+      inp.classList.add('err');
+      inp.focus();
+      return toast('Error: Student ID must be exactly 14 digits (0-9).', 'error');
+    }
+
     const r = await busyTry(() => call('apiSaveStudentCodes', [{
       rowNum: item.rowNum,
       rowNums: item.rowNums || [item.rowNum],
@@ -1670,110 +1921,270 @@ async function pageStudentCode() {
     if (!r.ok) return toast(r.error.message, 'error');
     item.studentCode = val;
     if (typeof CLIENT_CACHE !== 'undefined') CLIENT_CACHE.clear();
-    toast('✅ ' + item.name + '-এর Student Code সেভ হয়েছে।', 'ok');
+    toast('Saved: ' + item.name + ' (' + val + ')', 'ok');
+    renderAll();
+    if (lastSearchedChest && checkResult.children.length) {
+      checkByZoneChest(lastSearchedChest);
+    }
+  }
+
+  async function saveAllChanged() {
+    const batch = [];
+    let firstInvalidInp = null;
+
+    candidates.forEach(item => {
+      const entry = rowInputs.get(item);
+      if (!entry) return;
+      const { inp, validateFn } = entry;
+      const val = String(inp.value || '').trim();
+      if (!val) return;
+
+      if (!isValid14Digit(val)) {
+        validateFn();
+        inp.classList.add('err');
+        if (!firstInvalidInp) firstInvalidInp = inp;
+        return;
+      }
+      if (val !== String(item.studentCode || '').trim()) {
+        batch.push({
+          item,
+          payload: {
+            rowNum: item.rowNum,
+            rowNums: item.rowNums || [item.rowNum],
+            studentCode: val
+          },
+          val
+        });
+      }
+    });
+
+    if (firstInvalidInp) {
+      firstInvalidInp.focus();
+      return toast('Error: All entered Student IDs must be exactly 14 digits.', 'error');
+    }
+    if (!batch.length) {
+      return toast('No new valid changes to save.', 'error');
+    }
+
+    const r = await busyTry(() => call('apiSaveStudentCodes', batch.map(b => b.payload)));
+    if (!r.ok) return toast(r.error.message, 'error');
+    batch.forEach(b => { b.item.studentCode = b.val; });
+    if (typeof CLIENT_CACHE !== 'undefined') CLIENT_CACHE.clear();
+    toast('Student Code saved for ' + batch.length + ' candidate(s).', 'ok');
     renderAll();
   }
 
   function checkByZoneChest(chestQuery) {
     const q = String(chestQuery || '').trim();
     checkResult.replaceChildren();
-    if (!q) return toast('আগে Zone Chest No লিখুন।', 'error');
+    if (!q) return toast('Please enter a Zone Chest No first.', 'error');
+    lastSearchedChest = q;
 
     const matches = candidates.filter(c => String(c.zoneChestNo || '').trim().toLowerCase() === q.toLowerCase());
     if (!matches.length) {
       checkResult.replaceChildren(
-        h('div', { class: 'note bad', style: { marginBottom: '12px' } },
-          '❌ Zone Chest No "' + q + '"-এর কোনো ক্যান্ডিডেট আপনার স্কুল থেকে সার্কেল লিস্টে নেই। শুধুমাত্র সার্কেল লেভেলে অংশগ্রহণকারী ক্যান্ডিডেটদের স্টুডেন্ট আইডি আপডেট করা যাবে।'
+        h('div', { class: 'note bad', style: { marginBottom: '14px', borderRadius: '10px' } },
+          'No candidate with Zone Chest No "' + q + '" from your school was found in the Circle List. Student IDs can only be updated for Circle Level participants.'
         )
       );
       return;
     }
 
     checkResult.replaceChildren(...matches.map(item => {
+      const statusBox = h('div');
       const inp = h('input', {
+        class: 'sc-code-inp',
         value: item.studentCode || '',
-        placeholder: 'Enter Student ID / Code',
-        style: { maxWidth: '240px', fontWeight: '700' },
-        onkeydown: e => { if (e.key === 'Enter') saveSingle(item, inp.value); }
+        placeholder: 'Enter 14 Digit Student ID',
+        maxlength: 14,
+        inputmode: 'numeric',
+        style: { width: '235px' },
+        onkeydown: e => { if (e.key === 'Enter') saveSingle(item, inp, validateFn); }
       });
-      return h('div', { class: 'card', style: { borderLeft: '4px solid #1F6B4A', marginBottom: '14px' } },
-        h('div', { style: { fontWeight: '700', color: '#0F3D2B', marginBottom: '6px' } },
-          '✅ সার্কেল লিস্টে পাওয়া গেছে — Zone Chest No: ' + item.zoneChestNo
+      const validateFn = bindLiveValidation(inp, statusBox, item);
+      const evList = [item.event1, item.event2].filter(Boolean).join(', ');
+
+      return h('div', {
+        class: 'card',
+        style: { borderLeft: '5px solid #1F6B4A', borderRadius: '12px', marginBottom: '14px', background: '#F7FCF9' }
+      },
+        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' } },
+          h('span', { style: { fontWeight: '800', color: '#0F3D2B', fontSize: '14.5px' } },
+            'Found in Circle List — Zone Chest No: ' + item.zoneChestNo
+          ),
+          h('button', {
+            type: 'button',
+            class: 'sc-tab',
+            onclick: () => { lastSearchedChest = ''; checkResult.replaceChildren(); }
+          }, 'Close')
         ),
-        h('div', { style: { fontSize: '13.5px', lineHeight: '1.6', marginBottom: '10px' } },
+        h('div', { style: { fontSize: '13.5px', lineHeight: '1.7', marginBottom: '12px', color: '#1E293B' } },
           h('strong', null, 'Name: '), item.name, '   |   ',
-          h('strong', null, "Father's Name: "), item.father, h('br'),
+          h('strong', null, "Father's Name: "), item.father || '-', h('br'),
           h('strong', null, 'DOB: '), showDob(item.dob), '   |   ',
-          h('strong', null, 'Class: '), item.cls, '   |   ',
-          h('strong', null, 'Group: '), item.group + ' (' + item.gender + ')', h('br'),
-          h('strong', null, 'Events: '), [item.event1, item.event2].filter(Boolean).join(', ')
+          h('strong', null, 'Class: '), item.cls || '-', '   |   ',
+          h('strong', null, 'Group: '), (item.group || '-') + ' (' + (item.gender || '-') + ')', h('br'),
+          h('strong', null, 'Events: '), evList || '-'
         ),
-        h('div', { class: 'toolbar', style: { margin: 0 } },
-          h('label', { style: { fontWeight: '700' } }, 'Student ID / Code:'),
-          inp,
-          h('button', { class: 'btn', type: 'button', onclick: () => saveSingle(item, inp.value) }, '💾 Update & Save')
+        h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '10px' } },
+          h('label', { style: { fontWeight: '700', color: '#0F3D2B', paddingTop: '8px' } }, 'Student ID:'),
+          h('div', null, inp, statusBox),
+          h('button', {
+            class: 'sc-act-btn',
+            type: 'button',
+            style: { marginTop: '1px' },
+            onclick: () => saveSingle(item, inp, validateFn)
+          }, 'Update & Save')
         )
       );
     }));
   }
 
   function renderAll() {
-    const chestInp = h('input', {
-      placeholder: 'Zone Chest No লিখুন (যেমন: 105)',
-      style: { maxWidth: '230px' },
-      onkeydown: e => { if (e.key === 'Enter') checkByZoneChest(chestInp.value); }
-    });
-    searchBar.replaceChildren(
-      h('label', { style: { fontWeight: '600' } }, 'Zone Chest No:'),
-      chestInp,
-      h('button', { class: 'btn', type: 'button', onclick: () => checkByZoneChest(chestInp.value) }, '🔍 Check Candidate'),
-      h('span', { class: 'chip' }, 'Circle Candidates: ' + candidates.length)
+    rowInputs.clear();
+    const totalCount = candidates.length;
+    const savedCount = candidates.filter(c => String(c.studentCode || '').trim() !== '').length;
+    const pendingCount = totalCount - savedCount;
+
+    heroBox.replaceChildren(
+      h('div', { class: 'sc-hero' },
+        h('div', null,
+          h('div', { class: 'sc-hero-title' }, schoolTitle || 'Circle Level Student Code Entry'),
+          h('div', { class: 'sc-hero-sub' }, 'Update 14-digit Student ID for candidates listed in the Circle List only')
+        ),
+        h('div', { class: 'sc-stats' },
+          h('span', { class: 'sc-stat-pill' }, 'Total: ' + totalCount),
+          h('span', { class: 'sc-stat-pill ok' }, 'Saved: ' + savedCount),
+          h('span', { class: 'sc-stat-pill pend' }, 'Pending: ' + pendingCount)
+        )
+      )
     );
 
-    if (!candidates.length) {
-      listArea.replaceChildren(h('div', { class: 'card' }, 'আপনার স্কুল থেকে সার্কেল লেভেলের কোনো ক্যান্ডিডেট পাওয়া যায়নি।'));
+    const chestInp = h('input', {
+      class: 'sc-search-inp',
+      placeholder: 'Enter Zone Chest No (e.g. 57)',
+      onkeydown: e => { if (e.key === 'Enter') checkByZoneChest(chestInp.value); }
+    });
+
+    searchBar.replaceChildren(
+      h('div', { class: 'sc-bar' },
+        h('div', { class: 'sc-bar-group' },
+          h('label', { style: { fontWeight: '700', fontSize: '13px', color: '#0F3D2B' } }, 'Zone Chest No:'),
+          chestInp,
+          h('button', { class: 'sc-act-btn', type: 'button', onclick: () => checkByZoneChest(chestInp.value) }, 'Check Candidate')
+        ),
+        h('div', { class: 'sc-bar-group' },
+          h('button', {
+            type: 'button',
+            class: 'sc-tab' + (filterMode === 'ALL' ? ' active' : ''),
+            onclick: () => { filterMode = 'ALL'; renderAll(); }
+          }, 'All (' + totalCount + ')'),
+          h('button', {
+            type: 'button',
+            class: 'sc-tab' + (filterMode === 'PENDING' ? ' active' : ''),
+            onclick: () => { filterMode = 'PENDING'; renderAll(); }
+          }, 'Pending (' + pendingCount + ')'),
+          h('button', {
+            type: 'button',
+            class: 'sc-tab' + (filterMode === 'SAVED' ? ' active' : ''),
+            onclick: () => { filterMode = 'SAVED'; renderAll(); }
+          }, 'Saved (' + savedCount + ')')
+        )
+      )
+    );
+
+    const visibleList = candidates.filter(c => {
+      const hasCode = String(c.studentCode || '').trim() !== '';
+      if (filterMode === 'PENDING') return !hasCode;
+      if (filterMode === 'SAVED') return hasCode;
+      return true;
+    });
+
+    if (!visibleList.length) {
+      listArea.replaceChildren(
+        h('div', { class: 'card', style: { textAlign: 'center', padding: '24px', color: '#64748B', borderRadius: '12px' } },
+          totalCount === 0
+            ? 'No Circle Level candidates found for your school.'
+            : 'No candidates found in this filter.'
+        )
+      );
       return;
     }
 
     const tbody = h('tbody');
-    candidates.forEach((item, idx) => {
+    visibleList.forEach((item, idx) => {
+      const isDone = String(item.studentCode || '').trim() !== '';
+      const statusBox = h('div');
       const inp = h('input', {
+        class: 'sc-code-inp',
         value: item.studentCode || '',
-        placeholder: 'Student ID দিন',
-        style: { width: '165px', padding: '5px 8px' },
-        onkeydown: e => { if (e.key === 'Enter') saveSingle(item, inp.value); }
+        placeholder: 'Enter 14 Digit Student ID',
+        maxlength: 14,
+        inputmode: 'numeric',
+        onkeydown: e => { if (e.key === 'Enter') saveSingle(item, inp, validateFn); }
       });
-      tbody.append(h('tr', { style: item.studentCode ? { background: '#F0FDF4' } : {} },
-        h('td', null, idx + 1),
-        h('td', null, h('span', { class: 'chest' }, item.zoneChestNo || '-')),
-        h('td', { style: { textAlign: 'left', fontWeight: '600' } }, item.name),
-        h('td', { style: { textAlign: 'left' } }, item.father),
-        h('td', null, showDob(item.dob)),
-        h('td', null, item.cls),
-        h('td', null, item.group + ' ' + item.gender),
-        h('td', null, [item.event1, item.event2].filter(Boolean).join(', ')),
-        h('td', null, inp),
-        h('td', null, h('button', { class: 'btn small', type: 'button', onclick: () => saveSingle(item, inp.value) }, item.studentCode ? 'Update' : 'Save'))
-      ));
+      const validateFn = bindLiveValidation(inp, statusBox, item);
+      rowInputs.set(item, { inp, validateFn });
+
+      const evTags = [item.event1, item.event2]
+        .filter(Boolean)
+        .join(',')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(ev => h('span', { class: 'sc-ev-tag' }, ev));
+
+      tbody.append(
+        h('tr', { class: isDone ? 'sc-saved-row' : '' },
+          h('td', { style: { fontWeight: '700', color: '#64748B' } }, idx + 1),
+          h('td', null, h('span', { class: 'sc-chest-badge' }, item.zoneChestNo || '-')),
+          h('td', { class: 'left' },
+            h('div', { class: 'sc-stu-name' }, item.name),
+            h('div', { class: 'sc-stu-sub' }, 'Father: ' + (item.father || '-'))
+          ),
+          h('td', null, h('span', { class: 'sc-pill' }, showDob(item.dob))),
+          h('td', null, h('span', { class: 'sc-pill' }, item.cls || '-')),
+          h('td', null, h('span', { class: 'sc-pill' }, (item.group || '-') + ' ' + (item.gender || ''))),
+          h('td', { class: 'left' }, ...evTags),
+          h('td', null, inp, statusBox),
+          h('td', null,
+            h('button', {
+              class: 'sc-act-btn' + (isDone ? ' upd' : ''),
+              type: 'button',
+              onclick: () => saveSingle(item, inp, validateFn)
+            }, isDone ? 'Update' : 'Save')
+          )
+        )
+      );
     });
 
     listArea.replaceChildren(
-      h('div', { class: 'card', style: { overflowX: 'auto' } },
-        h('div', { style: { fontWeight: '700', marginBottom: '8px', color: '#0F3D2B' } }, 'আপনার স্কুলের সার্কেল লেভেল ক্যান্ডিডেট তালিকা'),
-        h('table', null,
-          h('thead', null, h('tr', null,
-            h('th', null, '#'),
-            h('th', null, 'Zone Chest'),
-            h('th', null, 'Name'),
-            h('th', null, "Father's Name"),
-            h('th', null, 'DOB'),
-            h('th', null, 'Class'),
-            h('th', null, 'Group'),
-            h('th', null, 'Events'),
-            h('th', null, 'Student Code'),
-            h('th', null, 'Action')
-          )),
-          tbody
+      h('div', { class: 'sc-table-card' },
+        h('div', { class: 'sc-table-head-bar' },
+          h('div', { style: { fontWeight: '700', color: '#0F3D2B', fontSize: '14px' } },
+            'Circle Level Candidate List (' + visibleList.length + ')'
+          ),
+          h('button', {
+            type: 'button',
+            class: 'sc-act-btn',
+            onclick: saveAllChanged
+          }, 'Save All Changed')
+        ),
+        h('div', { class: 'sc-table-scroll' },
+          h('table', { class: 'sc-table' },
+            h('thead', null, h('tr', null,
+              h('th', null, '#'),
+              h('th', null, 'Zone Chest'),
+              h('th', { class: 'left' }, 'Candidate & Father Name'),
+              h('th', null, 'DOB'),
+              h('th', null, 'Class'),
+              h('th', null, 'Group'),
+              h('th', { class: 'left' }, 'Events'),
+              h('th', null, 'Student Code'),
+              h('th', null, 'Action')
+            )),
+            tbody
+          )
         )
       )
     );
@@ -1781,10 +2192,10 @@ async function pageStudentCode() {
 
   const d = await busy(() => call('apiGetSchoolCircleCandidates'));
   if (!d) return;
+  schoolTitle = d.schoolName || '';
   candidates = d.candidates || [];
   renderAll();
 }
-
 /** Circle List: Zone-List style deduplicated view (Event 1, Event 2, Student Code) + Circle Chest Freeze button. */
 async function pageCircleList() {
   const wide = isWide();
