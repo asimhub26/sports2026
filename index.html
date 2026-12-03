@@ -1647,6 +1647,144 @@ async function pageZoneList(arg) {
   await loadZone();
 }
 
+ /* ====================== School Admin: Student Code Entry (Circle Candidates Only) ====================== */
+async function pageStudentCode() {
+  const root = h('div');
+  const searchBar = h('div', { class: 'toolbar' });
+  const checkResult = h('div');
+  const listArea = h('div');
+  root.append(searchBar, checkResult, listArea);
+  setMain(root, 'Student Code (Circle Level Candidates)');
+
+  let candidates = [];
+  const showDob = d => (typeof fmtDateDisplay === 'function' ? fmtDateDisplay(d) : (d || '-'));
+
+  async function saveSingle(item, codeVal) {
+    const val = String(codeVal || '').trim();
+    if (!val) return toast('দয়া করে Student ID / Code লিখুন।', 'error');
+    const r = await busyTry(() => call('apiSaveStudentCodes', [{
+      rowNum: item.rowNum,
+      rowNums: item.rowNums || [item.rowNum],
+      studentCode: val
+    }]));
+    if (!r.ok) return toast(r.error.message, 'error');
+    item.studentCode = val;
+    if (typeof CLIENT_CACHE !== 'undefined') CLIENT_CACHE.clear();
+    toast('✅ ' + item.name + '-এর Student Code সেভ হয়েছে।', 'ok');
+    renderAll();
+  }
+
+  function checkByZoneChest(chestQuery) {
+    const q = String(chestQuery || '').trim();
+    checkResult.replaceChildren();
+    if (!q) return toast('আগে Zone Chest No লিখুন।', 'error');
+
+    const matches = candidates.filter(c => String(c.zoneChestNo || '').trim().toLowerCase() === q.toLowerCase());
+    if (!matches.length) {
+      checkResult.replaceChildren(
+        h('div', { class: 'note bad', style: { marginBottom: '12px' } },
+          '❌ Zone Chest No "' + q + '"-এর কোনো ক্যান্ডিডেট আপনার স্কুল থেকে সার্কেল লিস্টে নেই। শুধুমাত্র সার্কেল লেভেলে অংশগ্রহণকারী ক্যান্ডিডেটদের স্টুডেন্ট আইডি আপডেট করা যাবে।'
+        )
+      );
+      return;
+    }
+
+    checkResult.replaceChildren(...matches.map(item => {
+      const inp = h('input', {
+        value: item.studentCode || '',
+        placeholder: 'Enter Student ID / Code',
+        style: { maxWidth: '240px', fontWeight: '700' },
+        onkeydown: e => { if (e.key === 'Enter') saveSingle(item, inp.value); }
+      });
+      return h('div', { class: 'card', style: { borderLeft: '4px solid #1F6B4A', marginBottom: '14px' } },
+        h('div', { style: { fontWeight: '700', color: '#0F3D2B', marginBottom: '6px' } },
+          '✅ সার্কেল লিস্টে পাওয়া গেছে — Zone Chest No: ' + item.zoneChestNo
+        ),
+        h('div', { style: { fontSize: '13.5px', lineHeight: '1.6', marginBottom: '10px' } },
+          h('strong', null, 'Name: '), item.name, '   |   ',
+          h('strong', null, "Father's Name: "), item.father, h('br'),
+          h('strong', null, 'DOB: '), showDob(item.dob), '   |   ',
+          h('strong', null, 'Class: '), item.cls, '   |   ',
+          h('strong', null, 'Group: '), item.group + ' (' + item.gender + ')', h('br'),
+          h('strong', null, 'Events: '), [item.event1, item.event2].filter(Boolean).join(', ')
+        ),
+        h('div', { class: 'toolbar', style: { margin: 0 } },
+          h('label', { style: { fontWeight: '700' } }, 'Student ID / Code:'),
+          inp,
+          h('button', { class: 'btn', type: 'button', onclick: () => saveSingle(item, inp.value) }, '💾 Update & Save')
+        )
+      );
+    }));
+  }
+
+  function renderAll() {
+    const chestInp = h('input', {
+      placeholder: 'Zone Chest No লিখুন (যেমন: 105)',
+      style: { maxWidth: '230px' },
+      onkeydown: e => { if (e.key === 'Enter') checkByZoneChest(chestInp.value); }
+    });
+    searchBar.replaceChildren(
+      h('label', { style: { fontWeight: '600' } }, 'Zone Chest No:'),
+      chestInp,
+      h('button', { class: 'btn', type: 'button', onclick: () => checkByZoneChest(chestInp.value) }, '🔍 Check Candidate'),
+      h('span', { class: 'chip' }, 'Circle Candidates: ' + candidates.length)
+    );
+
+    if (!candidates.length) {
+      listArea.replaceChildren(h('div', { class: 'card' }, 'আপনার স্কুল থেকে সার্কেল লেভেলের কোনো ক্যান্ডিডেট পাওয়া যায়নি।'));
+      return;
+    }
+
+    const tbody = h('tbody');
+    candidates.forEach((item, idx) => {
+      const inp = h('input', {
+        value: item.studentCode || '',
+        placeholder: 'Student ID দিন',
+        style: { width: '165px', padding: '5px 8px' },
+        onkeydown: e => { if (e.key === 'Enter') saveSingle(item, inp.value); }
+      });
+      tbody.append(h('tr', { style: item.studentCode ? { background: '#F0FDF4' } : {} },
+        h('td', null, idx + 1),
+        h('td', null, h('span', { class: 'chest' }, item.zoneChestNo || '-')),
+        h('td', { style: { textAlign: 'left', fontWeight: '600' } }, item.name),
+        h('td', { style: { textAlign: 'left' } }, item.father),
+        h('td', null, showDob(item.dob)),
+        h('td', null, item.cls),
+        h('td', null, item.group + ' ' + item.gender),
+        h('td', null, [item.event1, item.event2].filter(Boolean).join(', ')),
+        h('td', null, inp),
+        h('td', null, h('button', { class: 'btn small', type: 'button', onclick: () => saveSingle(item, inp.value) }, item.studentCode ? 'Update' : 'Save'))
+      ));
+    });
+
+    listArea.replaceChildren(
+      h('div', { class: 'card', style: { overflowX: 'auto' } },
+        h('div', { style: { fontWeight: '700', marginBottom: '8px', color: '#0F3D2B' } }, 'আপনার স্কুলের সার্কেল লেভেল ক্যান্ডিডেট তালিকা'),
+        h('table', null,
+          h('thead', null, h('tr', null,
+            h('th', null, '#'),
+            h('th', null, 'Zone Chest'),
+            h('th', null, 'Name'),
+            h('th', null, "Father's Name"),
+            h('th', null, 'DOB'),
+            h('th', null, 'Class'),
+            h('th', null, 'Group'),
+            h('th', null, 'Events'),
+            h('th', null, 'Student Code'),
+            h('th', null, 'Action')
+          )),
+          tbody
+        )
+      )
+    );
+  }
+
+  const d = await busy(() => call('apiGetSchoolCircleCandidates'));
+  if (!d) return;
+  candidates = d.candidates || [];
+  renderAll();
+}
+
 /** Circle List: Zone-List style deduplicated view (Event 1, Event 2, Student Code) + Circle Chest Freeze button. */
 async function pageCircleList() {
   const wide = isWide();
@@ -4136,6 +4274,7 @@ async function pageUpdate() {
 
 const PAGES = {
   'dashboard': pageDashboard, 'archive': pageArchive, 'list.create': pageCreateList, 'list.zone': pageZoneList,
+  'student.code': pageStudentCode,
   'list.circle': pageCircleList,
   'list.subdivision': pageHigherList('subdivision', 'Subdivision List'),
   'list.district': pageHigherList('district', 'District List'),
