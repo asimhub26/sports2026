@@ -4928,6 +4928,40 @@ function launchConfetti() {
   });
 })();
 </script>
- 
+<!-- Hide Sidebar Scrollbar (Touch & Mouse Scrolling Still Works) -->
+<style>
+  aside, nav, .sidebar, #sidebar, .sidenav, #sidenav, .no-scrollbar,
+  [class*="side"], [id*="side"] {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  aside::-webkit-scrollbar, nav::-webkit-scrollbar,
+  .sidebar::-webkit-scrollbar, #sidebar::-webkit-scrollbar,
+  .sidenav::-webkit-scrollbar, #sidenav::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar,
+  [class*="side"]::-webkit-scrollbar, [id*="side"]::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+</style>
+<script>
+  (function () {
+    function hideSideScroll() {
+      document.querySelectorAll('aside, nav, div').forEach(function (el) {
+        if (el.classList.contains('no-scrollbar')) return;
+        var r = el.getBoundingClientRect();
+        if (r.width > 120 && r.width < 360 && r.left < 20 && r.height > 300) {
+          var st = getComputedStyle(el);
+          if (st.overflowY === 'auto' || st.overflowY === 'scroll') {
+            el.classList.add('no-scrollbar');
+          }
+        }
+      });
+    }
+    hideSideScroll();
+    new MutationObserver(hideSideScroll).observe(document.documentElement, { childList: true, subtree: true });
+  })();
+</script> 
 </body>
 </html>
