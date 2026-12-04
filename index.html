@@ -463,19 +463,88 @@ Object.assign(CACHE_TTL_MS, {
   .forEach(m => MUTATION_APIS.add(m));
 
 function clearClientCache() {
-  CLIENT_CACHE.clear();
-  INFLIGHT_CALLS.clear();
+  if (typeof CLIENT_CACHE !== 'undefined' && CLIENT_CACHE) CLIENT_CACHE.clear();
+  if (window._INFLIGHT_CALLS) window._INFLIGHT_CALLS.clear();
+  try {
+    Object.keys(sessionStorage).forEach(k => {
+      if (k.startsWith('sp26_c_')) sessionStorage.removeItem(k);
+    });
+  } catch (e) {}
+}
+
+function _getStoreCache(key) {
+  try {
+    const raw = sessionStorage.getItem('sp26_c_' + key);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (Date.now() < obj.exp) return obj.data;
+    sessionStorage.removeItem('sp26_c_' + key);
+  } catch (e) {}
+  return null;
+}
+
+function _setStoreCache(key, data, ttl) {
+  try {
+    sessionStorage.setItem('sp26_c_' + key, JSON.stringify({ exp: Date.now() + ttl, data }));
+  } catch (e) {}
+}
+
+function _scheduleBgPrefetch() {
+  if (window._BG_PREFETCH_DONE || !S || !S.token) return;
+  window._BG_PREFETCH_DONE = true;
+  setTimeout(() => {
+    const queue = [
+      ['apiGetCwsnInit'],
+      ['apiGetCwsnResults'],
+      ['apiGetCircleResults']
+    ];
+    if (S.profile && S.profile.zone) queue.push(['apiGetZoneResults', S.profile.zone]);
+    let idx = 0;
+    const next = () => {
+      if (idx >= queue.length || !S || !S.token) return;
+      const item = queue[idx++];
+      call(item[0], ...(item.slice(1))).catch(() => {}).finally(() => setTimeout(next, 350));
+    };
+    next();
+  }, 1200);
 }
 
 async function call(name, ...args) {
-  const ttl = CACHE_TTL_MS[name] || 0;
-  const isMutation = MUTATION_APIS.has(name);
+  if (!window._INFLIGHT_CALLS) window._INFLIGHT_CALLS = new Map();
+  if (!window._FAST_CACHE_READY && typeof CACHE_TTL_MS !== 'undefined' && typeof MUTATION_APIS !== 'undefined') {
+    window._FAST_CACHE_READY = true;
+    const fastMs = 240000; // ৪ মিনিট ক্যাশ
+    Object.assign(CACHE_TTL_MS, {
+      apiGetSchoolCircleCandidates: fastMs,
+      apiGetCwsnInit: fastMs,
+      apiGetCwsnResultForm: fastMs,
+      apiGetCwsnResults: fastMs,
+      apiGetReportPreview: fastMs,
+      apiGetResultForm: 120000,
+      apiGetZoneResults: fastMs,
+      apiGetCircleResults: fastMs,
+      apiGetSubdivisionResults: fastMs,
+      apiGetDistrictResults: fastMs,
+      apiGetStateResults: fastMs
+    });
+    ['apiSaveStudentCodes', 'apiSaveCwsnStudent', 'apiDeleteCwsnStudent', 'apiSaveCwsnResults', 'apiSaveResults', 'apiZoneResultFinalSubmit']
+      .forEach(m => MUTATION_APIS.add(m));
+  }
+
+  const ttl = (typeof CACHE_TTL_MS !== 'undefined' && CACHE_TTL_MS[name]) || 0;
+  const isMutation = typeof MUTATION_APIS !== 'undefined' && MUTATION_APIS.has(name);
   const cacheKey = (!isMutation && ttl) ? (name + '|' + JSON.stringify(args)) : '';
 
   if (cacheKey) {
-    const hit = CLIENT_CACHE.get(cacheKey);
-    if (hit && Date.now() < hit.exp) return hit.data;
-    if (INFLIGHT_CALLS.has(cacheKey)) return INFLIGHT_CALLS.get(cacheKey);
+    const memHit = CLIENT_CACHE.get(cacheKey);
+    if (memHit && Date.now() < memHit.exp) return memHit.data;
+
+    const storeHit = _getStoreCache(cacheKey);
+    if (storeHit !== null) {
+      CLIENT_CACHE.set(cacheKey, { exp: Date.now() + ttl, data: storeHit });
+      return storeHit;
+    }
+    if (window._INFLIGHT_CALLS.has(cacheKey)) return window._INFLIGHT_CALLS.get(cacheKey);
   }
 
   const reqPromise = api(name, S.token, ...args).then(data => {
@@ -483,13 +552,15 @@ async function call(name, ...args) {
       clearClientCache();
     } else if (cacheKey) {
       CLIENT_CACHE.set(cacheKey, { exp: Date.now() + ttl, data });
+      _setStoreCache(cacheKey, data, ttl);
     }
+    if (S && S.token && !isMutation) _scheduleBgPrefetch();
     return data;
   }).finally(() => {
-    if (cacheKey) INFLIGHT_CALLS.delete(cacheKey);
+    if (cacheKey) window._INFLIGHT_CALLS.delete(cacheKey);
   });
 
-  if (cacheKey) INFLIGHT_CALLS.set(cacheKey, reqPromise);
+  if (cacheKey) window._INFLIGHT_CALLS.set(cacheKey, reqPromise);
   return reqPromise;
 }
 
