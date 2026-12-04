@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Khanakul West Circle Annual Sports - 2026</title>
+<title>Dummy Khanakul West Circle Annual Sports - 2026</title>
 <style>
 :root{--green:#1F6B4A;--dark:#0F3D2B;--gold:#E8A317;--ink:#14201A;--muted:#4B5A52;--bg:#F3F6F2;--card:#fff;--line:#DDE5DF;--red:#B3261E;--soft:#EAF3EE}
 *{box-sizing:border-box}
@@ -441,6 +441,26 @@ const MUTATION_APIS = new Set([
   'apiAddTeacher', 'apiUpdateTeacher', 'apiDeleteTeacher',
   'apiUpdateAdminInfo', 'apiUpdateVenueInfo'
 ]);
+
+const FAST_CACHE_MS = 180000; // ৩ মিনিট মেমোরি ক্যাশ (ইনস্ট্যান্ট লোড হবে)
+const INFLIGHT_CALLS = new Map();
+
+Object.assign(CACHE_TTL_MS, {
+  apiGetSchoolCircleCandidates: FAST_CACHE_MS,
+  apiGetCwsnInit: FAST_CACHE_MS,
+  apiGetCwsnResultForm: FAST_CACHE_MS,
+  apiGetCwsnResults: FAST_CACHE_MS,
+  apiGetReportPreview: FAST_CACHE_MS,
+  apiGetResultForm: 90000,
+  apiGetZoneResults: FAST_CACHE_MS,
+  apiGetCircleResults: FAST_CACHE_MS,
+  apiGetSubdivisionResults: FAST_CACHE_MS,
+  apiGetDistrictResults: FAST_CACHE_MS,
+  apiGetStateResults: FAST_CACHE_MS
+});
+
+['apiSaveStudentCodes', 'apiSaveCwsnStudent', 'apiDeleteCwsnStudent', 'apiSaveCwsnResults', 'apiSaveResults', 'apiZoneResultFinalSubmit']
+  .forEach(m => MUTATION_APIS.add(m));
 
 function clearClientCache() {
   CLIENT_CACHE.clear();
@@ -2437,10 +2457,6 @@ async function pageCwsnResult() {
 
 /* 5. CWSN -> CWSN Certificate (Printable A4 Merit & Participation Certificate) */
 async function pageCwsnCertificate() {
-  if (S && S.profile && S.profile.role === 'School Admin') {
-    toast('আপনার CWSN Certificate দেখার অনুমতি নেই।', 'error');
-    return;
-  }
   const root = h('div', { class: 'cwsn-wrap' });
   setMain(root, 'CWSN Certificate');
 
