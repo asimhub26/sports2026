@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Khanakul West Circle Annual Sports - 2026</title>
+<title>Dummy Khanakul West Circle Annual Sports - 2026</title>
 <style>
 :root{--green:#1F6B4A;--dark:#0F3D2B;--gold:#E8A317;--ink:#14201A;--muted:#4B5A52;--bg:#F3F6F2;--card:#fff;--line:#DDE5DF;--red:#B3261E;--soft:#EAF3EE}
 *{box-sizing:border-box}
@@ -363,7 +363,7 @@ const confirmBox = (title, text, ok, cls) => dialog(title, h('div', null, text),
   [{ label: 'Cancel', value: false, cls: 'ghost' }, { label: ok || 'Yes', value: true, cls: cls || '' }]);
 
 // Apnar Apps Script Web App (/exec) URL-ti ekhane bosan (Deploy -> Manage deployments theke copy korun)
-const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwOaZVM6kRxGBzPc4qotoMGctLJ4LiVCSyUmLISQbpnQKg86P5EwOhUvCfsscDJS8ul/exec';
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyI7VJMHxwTwYQ7G9Zch2zJNKJdfWTjQHXdALD7Qdly6OWrFfR5pZFjjvcY3z_261Dn3Q/exec';
 
 function handleApiResponse(res, resolve, reject) {
   if (res && res.ok) return resolve(res.data);
@@ -1646,7 +1646,937 @@ async function pageZoneList(arg) {
   }
   await loadZone();
 }
+/* ====================== CWSN MODULE (Registration, List, Result, Result Create, Certificate) ====================== */
+(function loadCwsnFonts() {
+  if (!document.getElementById('cwsn-google-font')) {
+    const lk = document.createElement('link');
+    lk.id = 'cwsn-google-font';
+    lk.rel = 'stylesheet';
+    lk.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
+    document.head.appendChild(lk);
+  }
+  if (!document.getElementById('cwsn-ui-css')) {
+    const st = document.createElement('style');
+    st.id = 'cwsn-ui-css';
+    st.textContent = `
+      .cwsn-wrap { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; color: #0F172A; }
+      .cwsn-hero {
+        background: linear-gradient(135deg, #0F3D2B 0%, #1B5E42 55%, #256D4F 100%);
+        color: #fff;
+        border-radius: 16px;
+        padding: 18px 22px;
+        margin-bottom: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        box-shadow: 0 10px 26px rgba(15, 61, 43, 0.16);
+      }
+      .cwsn-hero-title { font-size: 19px; font-weight: 800; letter-spacing: -0.2px; }
+      .cwsn-hero-sub { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+      .cwsn-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+      .cwsn-badge-pill {
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        padding: 6px 13px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 700;
+      }
 
+      .cwsn-form-card {
+        background: #ffffff;
+        border: 1px solid #D8E4DD;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 18px;
+        box-shadow: 0 6px 24px rgba(15, 61, 43, 0.06);
+      }
+      .cwsn-form-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+        border-bottom: 1.5px solid #ECF3EF;
+      }
+      .cwsn-form-title { font-size: 16px; font-weight: 800; color: #0F3D2B; }
+      .cwsn-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      @media (max-width: 900px) {
+        .cwsn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 580px) {
+        .cwsn-grid { grid-template-columns: 1fr; }
+        .cwsn-form-card { padding: 15px; border-radius: 14px; }
+      }
+      .cwsn-field { display: flex; flex-direction: column; gap: 5px; }
+      .cwsn-label { font-size: 12.5px; font-weight: 700; color: #334155; }
+      .cwsn-label span { color: #DC2626; }
+      .cwsn-inp, .cwsn-sel {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border: 1.5px solid #CBD5E1;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        color: #0F172A;
+        background: #F8FAFC;
+        transition: all 0.15s ease;
+      }
+      .cwsn-inp:focus, .cwsn-sel:focus {
+        outline: none;
+        background: #fff;
+        border-color: #1F6B4A;
+        box-shadow: 0 0 0 3px rgba(31, 107, 74, 0.14);
+      }
+      .cwsn-grp-box {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #ECFDF5;
+        border: 1.5px dashed #34D399;
+        color: #065F46;
+        font-size: 14px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .cwsn-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid #F1F5F9;
+      }
+      .cwsn-primary-btn {
+        background: linear-gradient(135deg, #1F6B4A, #0F3D2B);
+        color: #fff;
+        border: none;
+        padding: 11px 22px;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(15, 61, 43, 0.2);
+      }
+      .cwsn-primary-btn:hover { opacity: 0.94; }
+      .cwsn-sec-btn {
+        background: #F1F5F9;
+        color: #334155;
+        border: 1px solid #CBD5E1;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      /* Registered Students Card Grid */
+      .cwsn-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+        gap: 14px;
+      }
+      .cwsn-stu-card {
+        background: #fff;
+        border: 1px solid #D9E5DE;
+        border-radius: 14px;
+        padding: 15px 16px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+      }
+      .cwsn-stu-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(15, 61, 43, 0.1);
+      }
+      .cwsn-card-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .cwsn-chest-tag {
+        background: #0F3D2B;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 800;
+        padding: 4px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .cwsn-stu-title { font-size: 15.5px; font-weight: 800; color: #0F172A; line-height: 1.3; }
+      .cwsn-stu-meta { font-size: 12.8px; color: #475569; line-height: 1.65; }
+      .cwsn-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+      .cwsn-tag {
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 6px;
+      }
+      .cwsn-tag.grp { background: #DBEAFE; color: #1E40AF; }
+      .cwsn-tag.gen { background: #FCE7F3; color: #9D174D; }
+      .cwsn-tag.ev  { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+      .cwsn-card-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed #E2E8F0;
+      }
+      .cwsn-mini-btn {
+        padding: 5px 11px;
+        border-radius: 7px;
+        border: 1px solid #CBD5E1;
+        background: #F8FAFC;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .cwsn-mini-btn.edit { color: #0369A1; border-color: #BAE6FD; background: #F0F9FF; }
+      .cwsn-mini-btn.del  { color: #B91C1C; border-color: #FECACA; background: #FEF2F2; }
+    `;
+    document.head.appendChild(st);
+  }
+})();
+
+function cwsnComputeGroup(cls) {
+  const c = String(cls || '').trim().toUpperCase();
+  if (c === 'CLASS PP' || c === 'CLASS I' || c === 'CLASS II') return 'A';
+  if (c === 'CLASS III' || c === 'CLASS IV' || c === 'CLASS V') return 'B';
+  return '-';
+}
+
+/* 1. CWSN -> New/Registration */
+async function pageCwsnCreate() {
+  const root = h('div', { class: 'cwsn-wrap' });
+  setMain(root, 'CWSN — New / Registration');
+
+  const init = await busy(() => call('apiGetCwsnInit'));
+  if (!init) return;
+
+  let students = init.students || [];
+  let editRowNum = 0;
+
+  const heroArea = h('div');
+  const formArea = h('div');
+  const cardsArea = h('div');
+  root.append(heroArea, formArea, cardsArea);
+
+  const classes = ['CLASS PP', 'CLASS I', 'CLASS II', 'CLASS III', 'CLASS IV', 'CLASS V'];
+  const events = ['50M RUN', 'FOOTBALL THROWING'];
+
+  const schoolSel = h('select', { class: 'cwsn-sel' },
+    h('option', { value: '' }, '-- Select School --'),
+    ...(init.schools || []).map(sc =>
+      h('option', { value: sc.schoolName, 'data-no': sc.schoolNo, 'data-zone': sc.zone },
+        (sc.schoolNo ? sc.schoolNo + ' - ' : '') + sc.schoolName
+      )
+    )
+  );
+
+  const nameInp = h('input', { class: 'cwsn-inp', placeholder: 'Enter Student Full Name' });
+  const dobInp = h('input', { class: 'cwsn-inp', type: 'date' });
+  const guardInp = h('input', { class: 'cwsn-inp', placeholder: "Enter Guardian's Name" });
+  const clsSel = h('select', { class: 'cwsn-sel' },
+    h('option', { value: '' }, '-- Select Class --'),
+    ...classes.map(c => h('option', { value: c }, c))
+  );
+  const grpDisplay = h('div', { class: 'cwsn-grp-box' },
+    h('span', null, 'Select Class First'),
+    h('span', { style: { fontSize: '11.5px', opacity: '0.8' } }, 'Auto Group')
+  );
+  const genSel = h('select', { class: 'cwsn-sel' },
+    h('option', { value: '' }, '-- Select Gender --'),
+    h('option', { value: 'BOYS' }, 'BOYS'),
+    h('option', { value: 'GIRLS' }, 'GIRLS')
+  );
+  const ev1Sel = h('select', { class: 'cwsn-sel' },
+    h('option', { value: '' }, '-- Select Event 1 --'),
+    ...events.map(ev => h('option', { value: ev }, ev))
+  );
+  const ev2Sel = h('select', { class: 'cwsn-sel' },
+    h('option', { value: '' }, 'None (Optional)'),
+    ...events.map(ev => h('option', { value: ev }, ev))
+  );
+  const bspInp = h('input', { class: 'cwsn-inp', placeholder: 'Enter BSP ID (e.g. 14-digit ID)', maxlength: 20 });
+
+  function updateGroupBox() {
+    const g = cwsnComputeGroup(clsSel.value);
+    if (g === 'A') {
+      grpDisplay.replaceChildren(h('span', null, 'GROUP A'), h('span', { style: { fontSize: '11.5px' } }, 'PP to Class II'));
+    } else if (g === 'B') {
+      grpDisplay.replaceChildren(h('span', null, 'GROUP B'), h('span', { style: { fontSize: '11.5px' } }, 'Class III to V'));
+    } else {
+      grpDisplay.replaceChildren(h('span', null, 'Select Class First'), h('span', { style: { fontSize: '11.5px' } }, 'Auto Group'));
+    }
+  }
+  clsSel.addEventListener('change', updateGroupBox);
+
+  function resetForm() {
+    editRowNum = 0;
+    nameInp.value = '';
+    dobInp.value = '';
+    guardInp.value = '';
+    clsSel.value = '';
+    genSel.value = '';
+    ev1Sel.value = '';
+    ev2Sel.value = '';
+    bspInp.value = '';
+    updateGroupBox();
+    renderForm();
+  }
+
+  function startEdit(st) {
+    editRowNum = st.rowNum;
+    if (init.role !== 'School Admin' && st.schoolName) schoolSel.value = st.schoolName;
+    nameInp.value = st.name || '';
+    dobInp.value = st.dobIso || '';
+    guardInp.value = st.guardian || '';
+    clsSel.value = st.cls || '';
+    genSel.value = st.gender || '';
+    ev1Sel.value = st.event1 || '';
+    ev2Sel.value = st.event2 || '';
+    bspInp.value = st.bspId || '';
+    updateGroupBox();
+    renderForm();
+    formArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function submitForm() {
+    if (!nameInp.value.trim()) return toast('Student Name লিখুন।', 'error');
+    if (!dobInp.value) return toast('Date of Birth (DOB) সিলেক্ট করুন।', 'error');
+    if (!guardInp.value.trim()) return toast("Guardian's Name লিখুন।", 'error');
+    if (!clsSel.value) return toast('Class সিলেক্ট করুন।', 'error');
+    if (!genSel.value) return toast('Gender সিলেক্ট করুন।', 'error');
+    if (!ev1Sel.value) return toast('কমপক্ষে Event 1 সিলেক্ট করুন।', 'error');
+    if (ev2Sel.value && ev1Sel.value === ev2Sel.value) {
+      return toast('Event 1 এবং Event 2 আলাদা হতে হবে।', 'error');
+    }
+    if (!bspInp.value.trim()) return toast('BSP ID লিখুন।', 'error');
+
+    let scName = init.schoolName || '';
+    let scNo = init.schoolNo || '';
+    let zn = init.zone || '';
+    if (init.role !== 'School Admin') {
+      const opt = schoolSel.options[schoolSel.selectedIndex];
+      scName = schoolSel.value;
+      scNo = opt ? (opt.getAttribute('data-no') || '') : '';
+      zn = opt ? (opt.getAttribute('data-zone') || '') : '';
+      if (!scName) return toast('দয়া করে স্কুল সিলেক্ট করুন।', 'error');
+    }
+
+    const res = await busyTry(() => call('apiSaveCwsnStudent', {
+      rowNum: editRowNum,
+      name: nameInp.value.trim(),
+      dob: dobInp.value,
+      guardian: guardInp.value.trim(),
+      cls: clsSel.value,
+      gender: genSel.value,
+      event1: ev1Sel.value,
+      event2: ev2Sel.value,
+      bspId: bspInp.value.trim(),
+      schoolName: scName,
+      schoolNo: scNo,
+      zone: zn
+    }));
+    if (!res.ok) return toast(res.error.message, 'error');
+
+    toast(editRowNum ? 'CWSN Student তথ্য আপডেট হয়েছে।' : 'CWSN Student সফলভাবে রেজিস্টার হয়েছে।', 'ok');
+    resetForm();
+    const fresh = await busy(() => call('apiGetCwsnInit'));
+    if (fresh) {
+      students = fresh.students || [];
+      renderHero();
+      renderCards();
+    }
+  }
+
+  async function removeStudent(st) {
+    if (!confirm('আপনি কি "' + st.name + '"-এর CWSN রেজিস্ট্রেশন ডিলিট করতে চান?')) return;
+    const res = await busyTry(() => call('apiDeleteCwsnStudent', st.rowNum));
+    if (!res.ok) return toast(res.error.message, 'error');
+    toast('ডিলিট সম্পন্ন হয়েছে।', 'ok');
+    const fresh = await busy(() => call('apiGetCwsnInit'));
+    if (fresh) {
+      students = fresh.students || [];
+      renderHero();
+      renderCards();
+    }
+  }
+
+  function renderHero() {
+    const grpA = students.filter(s => s.group === 'A').length;
+    const grpB = students.filter(s => s.group === 'B').length;
+    heroArea.replaceChildren(
+      h('div', { class: 'cwsn-hero' },
+        h('div', null,
+          h('div', { class: 'cwsn-hero-title' }, 'CWSN Sports Registration 2026'),
+          h('div', { class: 'cwsn-hero-sub' },
+            (init.schoolName ? init.schoolName + ' • ' : '') + 'No Age or Participant Limit • Max 2 Events per Student'
+          )
+        ),
+        h('div', { class: 'cwsn-badges' },
+          h('span', { class: 'cwsn-badge-pill' }, 'Total: ' + students.length),
+          h('span', { class: 'cwsn-badge-pill' }, 'Group A: ' + grpA),
+          h('span', { class: 'cwsn-badge-pill' }, 'Group B: ' + grpB)
+        )
+      )
+    );
+  }
+
+  function renderForm() {
+    const fields = [];
+    if (init.role !== 'School Admin') {
+      fields.push(h('div', { class: 'cwsn-field' }, h('label', { class: 'cwsn-label' }, 'School ', h('span', null, '*')), schoolSel));
+    }
+    fields.push(
+      h('div', { class: 'cwsn-field' }, h('label', { class: 'cwsn-label' }, 'Student Name ', h('span', null, '*')), nameInp),
+      h('div', { class: 'cwsn-field' }, h('label', { class: 'cwsn-label' }, 'Date of Birth (DOB) ', h('span', null, '*')), dobInp),
+      h('div', { class: 'cwsn-field' }, h('label', { class: 'cwsn-label' }, "Guardian's Name ", h('span', null, '*')), guardInp),
+      h('div', { class: 'cwsn-field' }, h('label', { class: 'cwsn-label' }, 'Class ', h('span', null, '*')), clsSel),
+      h('div', { class: 'cwsn-field' }, h('label', { class: 'cwsn-label' }, 'Group (Automatic)'), grpDisplay),
+      h('div', { class: 'cwsn-field' }, h('label', { class: 'cwsn-label' }, 'Gender ', h('span', null, '*')), genSel),
+      h('div', { class: 'cwsn-field' }, h('label', { class: 'cwsn-label' }, 'Event 1 ', h('span', null, '*')), ev1Sel),
+      h('div', { class: 'cwsn-field' }, h('label', { class: 'cwsn-label' }, 'Event 2 (Optional)'), ev2Sel),
+      h('div', { class: 'cwsn-field' }, h('label', { class: 'cwsn-label' }, 'BSP ID ', h('span', null, '*')), bspInp)
+    );
+
+    formArea.replaceChildren(
+      h('div', { class: 'cwsn-form-card' },
+        h('div', { class: 'cwsn-form-head' },
+          h('div', { class: 'cwsn-form-title' },
+            editRowNum ? '✏️ Edit CWSN Student Details' : '➕ Register New CWSN Student'
+          ),
+          h('span', { style: { fontSize: '12px', color: '#64748B', fontWeight: '600' } },
+            'PP–II: Group A | III–V: Group B'
+          )
+        ),
+        h('div', { class: 'cwsn-grid' }, ...fields),
+        h('div', { class: 'cwsn-btn-row' },
+          h('button', { type: 'button', class: 'cwsn-primary-btn', onclick: submitForm },
+            editRowNum ? '💾 Update CWSN Student' : '✅ Register & Add to CWSN List'
+          ),
+          editRowNum
+            ? h('button', { type: 'button', class: 'cwsn-sec-btn', onclick: resetForm }, 'Cancel Edit')
+            : null
+        )
+      )
+    );
+  }
+
+  function renderCards() {
+    if (!students.length) {
+      cardsArea.replaceChildren(
+        h('div', { class: 'cwsn-form-card', style: { textAlign: 'center', color: '#64748B' } },
+          'এখনো কোনো CWSN স্টুডেন্ট রেজিস্টার করা হয়নি। উপরের ফর্ম থেকে নতুন স্টুডেন্ট যোগ করুন।'
+        )
+      );
+      return;
+    }
+
+    cardsArea.replaceChildren(
+      h('div', { style: { fontWeight: '800', fontSize: '15px', color: '#0F3D2B', marginBottom: '10px' } },
+        'Registered CWSN Students (' + students.length + ')'
+      ),
+      h('div', { class: 'cwsn-cards-grid' },
+        ...students.map((st, idx) =>
+          h('div', { class: 'cwsn-stu-card' },
+            h('div', null,
+              h('div', { class: 'cwsn-card-top' },
+                h('div', null,
+                  h('div', { style: { fontSize: '11.5px', fontWeight: '700', color: '#64748B' } }, '#' + (idx + 1) + (st.schoolName ? ' • ' + st.schoolName : '')),
+                  h('div', { class: 'cwsn-stu-title' }, st.name)
+                ),
+                h('span', { class: 'cwsn-chest-tag' }, 'Chest: ' + (st.chestNo || '-'))
+              ),
+              h('div', { class: 'cwsn-stu-meta', style: { marginTop: '6px' } },
+                h('strong', null, 'Guardian: '), st.guardian || '-', h('br'),
+                h('strong', null, 'DOB: '), st.dob || '-', '  |  ',
+                h('strong', null, 'Class: '), st.cls || '-', h('br'),
+                h('strong', null, 'BSP ID: '), st.bspId || '-'
+              ),
+              h('div', { class: 'cwsn-tags' },
+                h('span', { class: 'cwsn-tag grp' }, 'Group ' + st.group),
+                h('span', { class: 'cwsn-tag gen' }, st.gender),
+                st.event1 ? h('span', { class: 'cwsn-tag ev' }, '1: ' + st.event1) : null,
+                st.event2 ? h('span', { class: 'cwsn-tag ev' }, '2: ' + st.event2) : null
+              )
+            ),
+            h('div', { class: 'cwsn-card-actions' },
+              h('button', { type: 'button', class: 'cwsn-mini-btn edit', onclick: () => startEdit(st) }, 'Edit'),
+              h('button', { type: 'button', class: 'cwsn-mini-btn del', onclick: () => removeStudent(st) }, 'Delete')
+            )
+          )
+        )
+      )
+    );
+  }
+
+  renderHero();
+  renderForm();
+  renderCards();
+}
+
+/* 2. CWSN -> CWSN List */
+async function pageCwsnList() {
+  const root = h('div', { class: 'cwsn-wrap' });
+  setMain(root, 'CWSN List');
+
+  const d = await busy(() => call('apiGetCwsnInit'));
+  if (!d) return;
+  const students = d.students || [];
+
+  const f = { q: '', group: '', gender: '', event: '', school: '' };
+  const schools = [...new Set(students.map(s => s.schoolName).filter(Boolean))];
+  const tbody = h('tbody');
+  const countChip = h('span', { class: 'chip' });
+
+  function renderTable() {
+    let sl = 0;
+    const rows = students.map(s => {
+      if (f.group && s.group !== f.group) return null;
+      if (f.gender && s.gender !== f.gender) return null;
+      if (f.event && s.event1 !== f.event && s.event2 !== f.event) return null;
+      if (f.school && s.schoolName !== f.school) return null;
+      if (f.q) {
+        const hay = [s.name, s.guardian, s.bspId, s.chestNo, s.schoolName, s.cls].join(' ').toLowerCase();
+        if (!hay.includes(f.q.toLowerCase())) return null;
+      }
+      sl++;
+      return h('tr', null,
+        h('td', null, sl),
+        h('td', null, h('span', { class: 'chest' }, s.chestNo || '-')),
+        h('td', { style: { textAlign: 'left', fontWeight: '700' } }, s.name),
+        h('td', null, s.dob || '-'),
+        h('td', { style: { textAlign: 'left' } }, s.guardian || '-'),
+        h('td', null, s.cls),
+        h('td', null, s.group),
+        h('td', null, s.gender),
+        h('td', null, s.event1 || '-'),
+        h('td', null, s.event2 || '-'),
+        h('td', { style: { fontWeight: '600' } }, s.bspId || '-'),
+        h('td', { style: { textAlign: 'left' } }, (s.schoolNo ? s.schoolNo + ' - ' : '') + (s.schoolName || '-'))
+      );
+    }).filter(Boolean);
+
+    countChip.textContent = 'Total: ' + rows.length;
+    if (!rows.length) {
+      tbody.replaceChildren(h('tr', null, h('td', { colspan: 12 }, emptyNote('কোনো CWSN ক্যান্ডিডেট পাওয়া যায়নি।'))));
+    } else {
+      tbody.replaceChildren(...rows);
+    }
+  }
+
+  const filters = h('div', { class: 'toolbar' },
+    h('input', { placeholder: 'Search Name, Chest, BSP ID...', oninput: e => { f.q = e.target.value; renderTable(); } }),
+    schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(sc => [sc, sc])), '', v => { f.school = v; renderTable(); }) : null,
+    select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B']], '', v => { f.group = v; renderTable(); }),
+    select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
+    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['FOOTBALL THROWING', 'FOOTBALL THROWING']], '', v => { f.event = v; renderTable(); }),
+    countChip,
+    h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print List')
+  );
+
+  renderTable();
+  root.append(
+    filters,
+    h('div', { class: 'tw' },
+      h('table', { class: 't' },
+        h('thead', null, h('tr', null,
+          ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'BSP ID', 'School'].map(t => h('th', null, t))
+        )),
+        tbody
+      )
+    )
+  );
+}
+
+/* 3. CWSN -> CWSN Result Create (Category-wise) */
+async function pageCwsnResultCreate() {
+  const root = h('div', { class: 'cwsn-wrap' });
+  setMain(root, 'CWSN Result Create');
+
+  const form = await busy(() => call('apiGetCwsnResultForm'));
+  if (!form) return;
+
+  const orig = form.rows.map(r => String(r.chestNo || ''));
+  const cur = form.rows.map(r => String(r.chestNo || ''));
+  const allowedSets = form.rows.map(r => new Set(String(r.options || '').split(',').map(x => x.trim()).filter(Boolean)));
+  const inputs = [];
+  const rowEls = [];
+  let selectedCat = 'A|BOYS';
+
+  const catList = [
+    { key: 'A|BOYS', label: 'Group A · BOYS' },
+    { key: 'A|GIRLS', label: 'Group A · GIRLS' },
+    { key: 'B|BOYS', label: 'Group B · BOYS' },
+    { key: 'B|GIRLS', label: 'Group B · GIRLS' }
+  ];
+
+  const tabsBox = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' } });
+  const tbody = h('tbody');
+
+  function validateCell(i, showMsg) {
+    const r = form.rows[i];
+    const inp = inputs[i];
+    const val = String(cur[i] || '').trim();
+    if (!val) {
+      inp.classList.remove('inp-err');
+      return null;
+    }
+    let err = '';
+    if (!allowedSets[i].has(val)) {
+      err = 'Group ' + r.group + ' ' + r.gender + ' ' + r.event + ' (' + r.position + '): Chest No ' + val + ' এই ইভেন্টে নেই। সঠিক Chest No: ' + (r.options || 'None');
+    } else {
+      const dup = form.rows.findIndex((o, j) => j !== i && o.group === r.group && o.gender === r.gender && o.event === r.event && String(cur[j] || '').trim() === val);
+      if (dup >= 0) {
+        err = 'Chest No ' + val + ' ইতিমধ্যেই ' + form.rows[dup].position + ' পজিশনে দেওয়া হয়েছে।';
+      }
+    }
+    if (err) {
+      inp.classList.add('inp-err');
+      if (showMsg) toast('❌ ' + err, 'error');
+      return err;
+    }
+    inp.classList.remove('inp-err');
+    return null;
+  }
+
+  form.rows.forEach((r, i) => {
+    const tr = h('tr');
+    const inp = h('input', {
+      inputmode: 'numeric',
+      maxlength: 5,
+      value: orig[i],
+      disabled: !form.canEdit,
+      placeholder: r.options ? 'Valid: ' + r.options : 'No candidates',
+      style: { width: '230px' },
+      oninput: e => {
+        e.target.value = e.target.value.replace(/\D/g, '');
+        cur[i] = e.target.value;
+        inp.classList.remove('inp-err');
+        tr.style.background = cur[i] !== orig[i] ? '#FFFBEA' : '';
+        renderTabs();
+      },
+      onblur: () => { if (form.canEdit) validateCell(i, true); }
+    });
+    inputs.push(inp);
+    tr.append(
+      h('td', null, r.n),
+      h('td', null, r.group),
+      h('td', null, r.gender),
+      h('td', null, r.event),
+      h('td', { style: { fontWeight: '700' } }, r.position),
+      h('td', null, inp)
+    );
+    rowEls.push(tr);
+  });
+
+  function renderTabs() {
+    tabsBox.replaceChildren(
+      ...catList.map(c => {
+        const sub = form.rows.map((r, idx) => (r.group + '|' + r.gender === c.key ? idx : -1)).filter(idx => idx !== -1);
+        const filled = sub.filter(idx => String(cur[idx] || '').trim() !== '').length;
+        const active = selectedCat === c.key;
+        return h('button', {
+          type: 'button',
+          class: 'btn small',
+          style: active
+            ? { background: '#0F3D2B', color: '#fff', borderColor: '#0F3D2B' }
+            : { background: '#F8FAFC', color: '#1E293B', borderColor: '#CBD5E1' },
+          onclick: () => { selectedCat = c.key; renderTabs(); renderRows(); }
+        }, c.label + ' (' + filled + '/' + sub.length + ')');
+      })
+    );
+  }
+
+  function renderRows() {
+    const vis = form.rows.map((r, i) => (r.group + '|' + r.gender === selectedCat ? rowEls[i] : null)).filter(Boolean);
+    tbody.replaceChildren(...vis);
+  }
+
+  async function saveCwsnRes() {
+    for (let i = 0; i < form.rows.length; i++) {
+      const err = validateCell(i, false);
+      if (err) {
+        selectedCat = form.rows[i].group + '|' + form.rows[i].gender;
+        renderTabs();
+        renderRows();
+        inputs[i].focus();
+        return toast('❌ ' + err, 'error');
+      }
+    }
+    const entries = form.rows.map((r, i) => cur[i] !== orig[i] ? { rowNum: r.rowNum, chestNo: cur[i] } : null).filter(Boolean);
+    if (!entries.length) return toast('সেভ করার মতো কোনো পরিবর্তন নেই।');
+    const r = await busyTry(() => call('apiSaveCwsnResults', entries));
+    if (!r.ok) return toast(r.error.message, 'error');
+    entries.forEach(en => {
+      const idx = form.rows.findIndex(x => x.rowNum === en.rowNum);
+      if (idx >= 0) { orig[idx] = cur[idx]; rowEls[idx].style.background = ''; }
+    });
+    renderTabs();
+    toast('✅ CWSN Result সেভ হয়েছে (' + r.data.changed + ' change)।', 'ok');
+  }
+
+  renderTabs();
+  renderRows();
+  root.append(
+    h('div', { class: 'note ok' }, 'প্রতিটি ক্যাটাগরি (Group A/B · Boys/Girls) সিলেক্ট করে CWSN Chest No বসান এবং Save করুন।'),
+    tabsBox,
+    h('div', { class: 'tw' },
+      h('table', { class: 't', style: { width: 'auto' } },
+        h('thead', null, h('tr', null, ['Sl', 'Group', 'Gender', 'Event', 'Position', 'CWSN Chest No'].map(x => h('th', null, x)))),
+        tbody
+      )
+    ),
+    form.canEdit
+      ? h('div', { class: 'toolbar', style: { marginTop: '12px' } },
+          h('button', { type: 'button', class: 'btn', onclick: saveCwsnRes }, '💾 Save CWSN Result')
+        )
+      : null
+  );
+}
+
+/* 4. CWSN -> CWSN Result */
+async function pageCwsnResult() {
+  const root = h('div', { class: 'cwsn-wrap' });
+  setMain(root, 'CWSN Result');
+
+  const d = await busy(() => call('apiGetCwsnResults'));
+  if (!d) return;
+
+  const f = { q: '', group: '', gender: '', event: '', pos: '', all: false };
+  const tbody = h('tbody');
+
+  function fill() {
+    let n = 0;
+    const rows = d.rows.map(r => {
+      if (!f.all && !r.declared) return null;
+      if (f.group && r.group !== f.group) return null;
+      if (f.gender && r.gender !== f.gender) return null;
+      if (f.event && r.event !== f.event) return null;
+      if (f.pos && r.position !== f.pos) return null;
+      if (f.q) {
+        const hay = [r.name, r.guardian, r.schoolName, r.chestNo, r.bspId].join(' ').toLowerCase();
+        if (!hay.includes(f.q.toLowerCase())) return null;
+      }
+      n++;
+      return h('tr', null,
+        h('td', null, n),
+        h('td', null, r.group),
+        h('td', null, r.gender),
+        h('td', null, r.event),
+        h('td', { style: { fontWeight: '700' } }, r.position),
+        h('td', null, r.chestNo ? h('span', { class: 'chest' }, r.chestNo) : '–'),
+        h('td', { style: { fontWeight: '700', textAlign: 'left' } }, r.found ? r.name : (r.declared ? 'Candidate not found' : '')),
+        h('td', { style: { textAlign: 'left' } }, r.guardian),
+        h('td', null, r.cls),
+        h('td', null, r.bspId),
+        h('td', { style: { textAlign: 'left' } }, (r.schoolNo ? r.schoolNo + ' - ' : '') + r.schoolName)
+      );
+    }).filter(Boolean);
+
+    if (!rows.length) {
+      tbody.replaceChildren(h('tr', null, h('td', { colspan: 11 }, emptyNote('এখনো কোনো CWSN Result প্রকাশিত হয়নি।'))));
+    } else {
+      tbody.replaceChildren(...rows);
+    }
+  }
+
+  const filters = h('div', { class: 'toolbar' },
+    h('input', { placeholder: 'Search name, chest no or school', oninput: e => { f.q = e.target.value; fill(); } }),
+    select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B']], '', v => { f.group = v; fill(); }),
+    select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; fill(); }),
+    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['FOOTBALL THROWING', 'FOOTBALL THROWING']], '', v => { f.event = v; fill(); }),
+    select([['', 'All Positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], '', v => { f.pos = v; fill(); }),
+    h('label', null, h('input', { type: 'checkbox', onchange: e => { f.all = e.target.checked; fill(); } }), ' show undeclared'),
+    h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print Result')
+  );
+
+  fill();
+  root.append(
+    filters,
+    h('div', { class: 'tw' },
+      h('table', { class: 't' },
+        h('thead', null, h('tr', null,
+          ['Sl', 'Group', 'Gender', 'Event', 'Position', 'Chest No', 'Name', "Guardian's Name", 'Class', 'BSP ID', 'School'].map(x => h('th', null, x))
+        )),
+        tbody
+      )
+    )
+  );
+}
+
+/* 5. CWSN -> CWSN Certificate (Printable A4 Merit & Participation Certificate) */
+async function pageCwsnCertificate() {
+  if (S && S.profile && S.profile.role === 'School Admin') {
+    toast('আপনার CWSN Certificate দেখার অনুমতি নেই।', 'error');
+    return;
+  }
+  const root = h('div', { class: 'cwsn-wrap' });
+  setMain(root, 'CWSN Certificate');
+
+  const [initData, resData] = await Promise.all([
+    busy(() => call('apiGetCwsnInit')),
+    busy(() => call('apiGetCwsnResults'))
+  ]);
+  if (!initData || !resData) return;
+
+  const students = initData.students || [];
+  const winMap = {};
+  (resData.rows || []).forEach(r => {
+    if (r.declared && r.chestNo) {
+      if (!winMap[r.chestNo]) winMap[r.chestNo] = [];
+      winMap[r.chestNo].push({ event: r.event, position: r.position });
+    }
+  });
+
+  // Build certificate records (Winners + Participation)
+  const certList = [];
+  students.forEach(st => {
+    const wins = winMap[st.chestNo] || [];
+    if (wins.length) {
+      wins.forEach(w => {
+        certList.push({ ...st, certType: 'MERIT', event: w.event, position: w.position, selected: true });
+      });
+    } else {
+      const evText = [st.event1, st.event2].filter(Boolean).join(' & ');
+      certList.push({ ...st, certType: 'PARTICIPATION', event: evText, position: 'Participant', selected: false });
+    }
+  });
+
+  let mode = 'ALL'; // ALL | MERIT | PARTICIPATION
+  let schoolFilter = '';
+  const schools = [...new Set(certList.map(c => c.schoolName).filter(Boolean))];
+  const tbody = h('tbody');
+
+  function getFiltered() {
+    return certList.filter(c => {
+      if (mode === 'MERIT' && c.certType !== 'MERIT') return false;
+      if (mode === 'PARTICIPATION' && c.certType !== 'PARTICIPATION') return false;
+      if (schoolFilter && c.schoolName !== schoolFilter) return false;
+      return true;
+    });
+  }
+
+  function renderTable() {
+    const list = getFiltered();
+    if (!list.length) {
+      tbody.replaceChildren(h('tr', null, h('td', { colspan: 8 }, emptyNote('সার্টিফিকেটের জন্য কোনো রেকর্ড পাওয়া যায়নি।'))));
+      return;
+    }
+    tbody.replaceChildren(...list.map((c, idx) =>
+      h('tr', null,
+        h('td', null, h('input', {
+          type: 'checkbox',
+          checked: c.selected,
+          onchange: e => { c.selected = e.target.checked; }
+        })),
+        h('td', null, idx + 1),
+        h('td', null, h('span', { class: 'chest' }, c.chestNo || '-')),
+        h('td', { style: { textAlign: 'left', fontWeight: '700' } }, c.name),
+        h('td', null, 'Group ' + c.group + ' (' + c.gender + ')'),
+        h('td', null, c.event),
+        h('td', { style: { fontWeight: '700', color: c.certType === 'MERIT' ? '#0F3D2B' : '#475569' } },
+          c.certType === 'MERIT' ? '🏆 ' + c.position + ' Place' : 'Participation'
+        ),
+        h('td', { style: { textAlign: 'left' } }, c.schoolName || '-')
+      )
+    ));
+  }
+
+  function printCertificates() {
+    const chosen = getFiltered().filter(c => c.selected);
+    if (!chosen.length) return toast('কমপক্ষে ১টি সার্টিফিকেট সিলেক্ট করুন।', 'error');
+
+    const pagesHtml = chosen.map(c =>
+      '<div class="cert-page">' +
+        '<div class="cert-border">' +
+          '<div class="cert-inner">' +
+            '<div class="cert-top">ANNUAL INTER-SCHOOL SPORTS MEET — 2026</div>' +
+            '<div class="cert-sub">CWSN (CHILDREN WITH SPECIAL NEEDS) SPORTS</div>' +
+            '<div class="cert-badge">' + (c.certType === 'MERIT' ? 'CERTIFICATE OF MERIT' : 'CERTIFICATE OF PARTICIPATION') + '</div>' +
+            '<p class="cert-body">' +
+              'This is to certify that <strong>' + c.name + '</strong>, Son/Daughter of ' +
+              '<strong>' + (c.guardian || '____________________') + '</strong>, studying in ' +
+              '<strong>' + c.cls + '</strong> of <strong>' + (c.schoolName || '____________________') + '</strong> ' +
+              '(BSP ID: <strong>' + (c.bspId || 'N/A') + '</strong>), participated in ' +
+              '<strong>Group ' + c.group + ' (' + c.gender + ')</strong> — <strong>' + c.event + '</strong> ' +
+              (c.certType === 'MERIT' ? 'and secured <strong>' + c.position + ' Position</strong>.' : 'with commendable spirit and enthusiasm.') +
+            '</p>' +
+            '<div class="cert-signs">' +
+              '<div>_______________________<br><span>Convenor / Secretary</span></div>' +
+              '<div>_______________________<br><span>President / Circle Officer</span></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+
+    const cssText =
+      '@page { size: A4 landscape; margin: 10mm; }' +
+      'body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #fff; color: #111827; }' +
+      '.cert-page { page-break-after: always; height: 185mm; display: flex; align-items: center; justify-content: center; }' +
+      '.cert-page:last-child { page-break-after: auto; }' +
+      '.cert-border { width: 100%; height: 100%; border: 6px double #0F3D2B; padding: 10px; box-sizing: border-box; }' +
+      '.cert-inner { width: 100%; height: 100%; border: 2px solid #D97706; padding: 26px 40px; box-sizing: border-box; text-align: center; display: flex; flex-direction: column; justify-content: space-between; background: radial-gradient(circle, #FFFBEB 0%, #FFFFFF 75%); }' +
+      '.cert-top { font-size: 24px; font-weight: bold; color: #0F3D2B; letter-spacing: 1px; }' +
+      '.cert-sub { font-size: 15px; font-weight: bold; color: #B45309; margin-top: 4px; }' +
+      '.cert-badge { display: inline-block; margin: 10px auto; padding: 8px 26px; background: #0F3D2B; color: #FEF08A; font-size: 18px; font-weight: bold; border-radius: 999px; letter-spacing: 1.5px; }' +
+      '.cert-body { font-size: 18px; line-height: 1.85; max-width: 820px; margin: 0 auto; }' +
+      '.cert-signs { display: flex; justify-content: space-between; padding: 0 40px 8px; font-size: 14px; font-weight: bold; }' +
+      '.cert-signs span { font-weight: normal; font-size: 13px; color: #4B5563; }';
+
+    const w = window.open('', '_blank');
+    w.document.open();
+    w.document.write('<!doctype html><html><head><title>CWSN Certificates 2026</title><style>' + cssText + '</style></head><body>' + pagesHtml + '</body></html>');
+    w.document.close();
+    w.focus();
+    setTimeout(function () { w.print(); }, 400);
+  }
+
+  const bar = h('div', { class: 'toolbar' },
+    select([['ALL', 'All Certificates'], ['MERIT', 'Winners Only (1st, 2nd, 3rd)'], ['PARTICIPATION', 'Participation Only']], 'ALL', v => { mode = v; renderTable(); }),
+    schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(sc => [sc, sc])), '', v => { schoolFilter = v; renderTable(); }) : null,
+    h('button', {
+      type: 'button', class: 'btn small',
+      onclick: () => { getFiltered().forEach(c => { c.selected = true; }); renderTable(); }
+    }, 'Select All'),
+    h('button', {
+      type: 'button', class: 'btn',
+      onclick: printCertificates
+    }, '🖨️ Print Selected Certificates (A4)')
+  );
+
+  renderTable();
+  root.append(
+    bar,
+    h('div', { class: 'tw' },
+      h('table', { class: 't' },
+        h('thead', null, h('tr', null,
+          ['Select', 'Sl', 'Chest No', 'Name', 'Group & Gender', 'Event', 'Award / Type', 'School'].map(x => h('th', null, x))
+        )),
+        tbody
+      )
+    )
+  );
+}
  /* ====================== School Admin: Student Code Entry (Circle Candidates Only) ====================== */
 /* ====================== School Admin: Student Code Entry (14-Digit Validation + English UI) ====================== */
 async function pageStudentCode() {
@@ -4919,6 +5849,11 @@ async function pageUpdate() {
 const PAGES = {
   'dashboard': pageDashboard, 'archive': pageArchive, 'list.create': pageCreateList, 'list.zone': pageZoneList,
   'student.code': pageStudentCode,
+  'cwsn.create': pageCwsnCreate,
+  'cwsn.list': pageCwsnList,
+  'cwsn.result': pageCwsnResult,
+  'cwsn.result.create': pageCwsnResultCreate,
+  'cwsn.cert': pageCwsnCertificate,
   'list.circle': pageCircleList,
   'list.subdivision': pageHigherList('subdivision', 'Subdivision List'),
   'list.district': pageHigherList('district', 'District List'),
