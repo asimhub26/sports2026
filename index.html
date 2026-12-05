@@ -1479,7 +1479,7 @@ async function pageCreateList() {
           maxlength: 60,
           value: cur[i].father,
           disabled: locked,
-          placeholder: "Father's Name",
+          placeholder: "Guardian's Name",
           oninput: e => { cur[i].father = e.target.value; mark(); },
           onblur: e => {
             const val = e.target.value.trim().toUpperCase();
@@ -1561,7 +1561,7 @@ async function pageCreateList() {
       summaryEl
     );
 
-    const headers = ['Sl', 'Group', 'Gender', 'Event', 'Chest No', 'Name', "Father's Name", 'DOB', 'Class'];
+    const headers = ['Sl', 'Group', 'Gender', 'Event', 'Chest No', 'Name', "Guardian's Name", 'DOB', 'Class'];
     if (!locked) headers.push('Delete');
 
     const table = h('table', { class: 't create-tbl' },
@@ -1724,7 +1724,7 @@ async function pageZoneList(arg) {
             h('span', { class: 'chip' }, school.finalSubmitted ? 'Submitted' : 'Not submitted'), ' ',
             h('span', { class: 'chip' }, list.length + ' students'))),
           h('div', { class: 'tw' }, h('table', { class: 't' },
-            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Father's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'School No'].map(x => h('th', null, x)))),
+            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'School No'].map(x => h('th', null, x)))),
             tbody))
         );
       }).filter(Boolean));
@@ -3307,7 +3307,7 @@ async function pageCircleList() {
             h('div', null, h('span', { class: 'chip' }, list.length + ' students'))
           ),
           h('div', { class: 'tw' }, h('table', { class: 't' },
-            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Father's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Name of School'].map(x => h('th', null, x)))),
+            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Name of School'].map(x => h('th', null, x)))),
             tbody
           ))
         );
@@ -3391,7 +3391,7 @@ function pageHigherList(level, title) {
         )));
         listContainer.replaceChildren(
           h('div', { class: 'tw' }, h('table', { class: 't' },
-            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Father's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Name of School', 'Zone'].map(x => h('th', null, x)))),
+            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Name of School', 'Zone'].map(x => h('th', null, x)))),
             tbody
           ))
         );
@@ -3495,7 +3495,7 @@ function pageResultView(level) {
     fill();
     root.append(exportBar(() => ({ type: 'results', level, zone: zoneKey })), filters,
       h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null,
-        ['Sl', 'Group', 'Gender', 'Event', 'Position', 'Chest No', 'Name', "Father's Name", 'Class', 'School'].concat(showZone ? ['Zone'] : []).map(x => h('th', null, x)))), tbody)));
+        ['Sl', 'Group', 'Gender', 'Event', 'Position', 'Chest No', 'Name', "Guardian's Name", 'Class', 'School'].concat(showZone ? ['Zone'] : []).map(x => h('th', null, x)))), tbody)));
   };
 }
 
@@ -4995,7 +4995,7 @@ async function pageArchive() {
 
     const cols = ['Sl', 'Group', 'Gender', 'Event']
       .concat(isResult ? ['Position'] : [])
-      .concat(['Chest No', 'Name', "Father's Name", 'DOB', 'Class', 'School'])
+      .concat(['Chest No', 'Name', "Guardian's Name", 'DOB', 'Class', 'School'])
       .concat(showZoneCol ? ['Zone'] : []);
 
     let currentRows = [];
@@ -5022,13 +5022,13 @@ async function pageArchive() {
         if (f.gender && r.Gender !== f.gender) return;
         if (f.event && r.Event !== f.event) return;
         if (isResult && f.pos && r.Position !== f.pos) return;
-        if (f.q && ![r.Name, r["Father's Name"], r.School, r['School No'], r['Chest No'], r.Zone, r.Event].join(' ').toLowerCase().includes(f.q.toLowerCase())) return;
+        if (f.q && ![r.Name, r["Guardian's Name"], r.School, r['School No'], r['Chest No'], r.Zone, r.Event].join(' ').toLowerCase().includes(f.q.toLowerCase())) return;
         n++;
         const schoolDisp = (r['School No'] ? r['School No'] + ' - ' : '') + (r.School || '');
 
         const exportRow = [n, r.Group, r.Gender, r.Event];
         if (isResult) exportRow.push(r.Position);
-        exportRow.push(r['Chest No'] || '', r.Name, r["Father's Name"], r.DOB, r.Class, schoolDisp);
+        exportRow.push(r['Chest No'] || '', r.Name, r["Guardian's Name"], r.DOB, r.Class, schoolDisp);
         if (showZoneCol) exportRow.push(r.Zone);
         currentRows.push(exportRow);
 
@@ -5042,7 +5042,7 @@ async function pageArchive() {
         cells.push(
           h('td', null, r['Chest No'] ? h('span', { class: 'chest' }, r['Chest No']) : '–'),
           h('td', null, r.Name),
-          h('td', null, r["Father's Name"]),
+          h('td', null, r["Guardian's Name"]),
           h('td', null, fmtDateDisplay(r.DOB)),
           h('td', null, r.Class),
           h('td', null, schoolDisp)
@@ -5522,7 +5522,7 @@ async function pageUpdate() {
             h('span', { class: 'chip' }, 'Group ' + stu.group + ' · ' + stu.gender)
           ),
           fieldRow('Name', nameInp),
-          fieldRow("Father's Name", fatherInp),
+          fieldRow("Guardian's Name", fatherInp),
           fieldRow('Date of Birth', dobField.el, () => { dobField.setDisabled(false); dobField.focus(); }),
           fieldRow('Class', clsSel),
           h('div', { class: 'upd-field' },
