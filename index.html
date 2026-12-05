@@ -6890,6 +6890,70 @@ function launchConfetti() {
     }
   }).observe(document.body, { childList: true, subtree: true });
 })();
+ /* ====================== TOP BAR COUNTDOWN & REMOVE REFRESH ====================== */
+(function initTopBarCountdown() {
+  const targetMs = new Date('2026-12-15T08:00:00').getTime();
+
+  function applyTopBar() {
+    // Top bar খুঁজে বের করা
+    const topBar = document.querySelector('.topbar, header, .nav-top, .header-actions') ||
+                   [...document.querySelectorAll('button')].find(b => /refresh/i.test(b.textContent))?.parentElement;
+    if (!topBar) return;
+
+    // 1. Refresh বাটন রিমুভ করা
+    topBar.querySelectorAll('button, a').forEach(el => {
+      if (/refresh/i.test(el.textContent.trim())) {
+        el.remove();
+      }
+    });
+
+    // 2. কাউন্টডাউন ব্যাজ যোগ করা (যদি আগে থেকে না থাকে)
+    if (!document.getElementById('topBarEventCd')) {
+      const cdBadge = document.createElement('div');
+      cdBadge.id = 'topBarEventCd';
+      cdBadge.style.cssText = [
+        'display:inline-flex', 'align-items:center', 'gap:5px',
+        'background:#FEF2F2', 'color:#B91C1C', 'border:1px solid #FECACA',
+        'padding:4px 10px', 'border-radius:999px',
+        'font-size:clamp(11px, 2.8vw, 13px)', 'font-weight:800',
+        'white-space:nowrap', 'line-height:1.2', 'margin-left:auto'
+      ].join(';');
+
+      const update = () => {
+        const diff = targetMs - Date.now();
+        if (diff <= 0) {
+          cdBadge.textContent = '🏆 Circle Sports Started!';
+          cdBadge.style.background = '#DCFCE7';
+          cdBadge.style.color = '#15803D';
+          cdBadge.style.borderColor = '#BBF7D0';
+          return;
+        }
+        const d = Math.floor(diff / 86400000);
+        const hr = Math.floor((diff % 86400000) / 3600000);
+        const min = Math.floor((diff % 3600000) / 60000);
+        const sec = Math.floor((diff % 60000) / 1000);
+        const pad = n => String(n).padStart(2, '0');
+        // মোবাইলে ও ডেস্কটপে সমানভাবে সুন্দর দেখানোর জন্য সংক্ষিপ্ত ও স্পষ্ট টেক্সট
+        cdBadge.textContent = `⏳ Circle Sports: ${d}d ${pad(hr)}h ${pad(min)}m ${pad(sec)}s`;
+      };
+
+      update();
+      setInterval(update, 1000);
+
+      // Logout / User চি্পের ঠিক আগে বা Top bar-এর ডানদিকে বসানো
+      const logoutBtn = [...topBar.querySelectorAll('button')].find(b => /logout|exit/i.test(b.textContent));
+      if (logoutBtn) {
+        topBar.insertBefore(cdBadge, logoutBtn);
+      } else {
+        topBar.appendChild(cdBadge);
+      }
+    }
+  }
+
+  applyTopBar();
+  const obs = new MutationObserver(applyTopBar);
+  obs.observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>
