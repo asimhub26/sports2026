@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Khanakul West Circle Annual Sports - 2026</title>
+<title> Dummy Khanakul West Circle Annual Sports - 2026</title>
 <style>
 :root{--green:#1F6B4A;--dark:#0F3D2B;--gold:#E8A317;--ink:#14201A;--muted:#4B5A52;--bg:#F3F6F2;--card:#fff;--line:#DDE5DF;--red:#B3261E;--soft:#EAF3EE}
 *{box-sizing:border-box}
@@ -363,7 +363,7 @@ const confirmBox = (title, text, ok, cls) => dialog(title, h('div', null, text),
   [{ label: 'Cancel', value: false, cls: 'ghost' }, { label: ok || 'Yes', value: true, cls: cls || '' }]);
 
 // Apnar Apps Script Web App (/exec) URL-ti ekhane bosan (Deploy -> Manage deployments theke copy korun)
-const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwOaZVM6kRxGBzPc4qotoMGctLJ4LiVCSyUmLISQbpnQKg86P5EwOhUvCfsscDJS8ul/exec';
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyI7VJMHxwTwYQ7G9Zch2zJNKJdfWTjQHXdALD7Qdly6OWrFfR5pZFjjvcY3z_261Dn3Q/exec';
 
 function handleApiResponse(res, resolve, reject) {
   if (res && res.ok) return resolve(res.data);
@@ -888,8 +888,360 @@ function printModel(model) {
 }
 
 /** Print / PDF / Excel buttons for a report. getSpec() returns the report request or null. */
+/* ====================== CHEST NO PRINT (A4 Landscape 2x2 + QR Code) ====================== */
+/* ====================== 100% BUILT-IN OFFLINE SVG QR GENERATOR ====================== */
+/* ====================== RELIABLE HIGH-CONTRAST QR GENERATOR ====================== */
+let _qrLibLoading = null;
+function ensureQrLib() {
+  if (typeof window.qrcode === 'function') return Promise.resolve();
+  if (_qrLibLoading) return _qrLibLoading;
+  _qrLibLoading = new Promise(resolve => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+    s.onload = resolve;
+    s.onerror = resolve;
+    document.head.appendChild(s);
+  });
+  return _qrLibLoading;
+}
+
+function makeQrSvgDataUrl(text) {
+  try {
+    if (typeof window.qrcode !== 'function') return '';
+    const qr = window.qrcode(0, 'M');
+    qr.addData(String(text || ''));
+    qr.make();
+
+    const count = qr.getModuleCount();
+    const cell = 8; // প্রতি ডট ৮ পিক্সেল (একদম শার্প)
+    const margin = 32; // ৪ ডট সমান সাদা Quiet Zone
+    const size = count * cell + margin * 2;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.fillStyle = '#000000';
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          ctx.fillRect(margin + c * cell, margin + r * cell, cell, cell);
+        }
+      }
+    }
+    return canvas.toDataURL('image/png');
+  } catch (e) {
+    return '';
+  }
+}
+
+function normalizeChestDigits(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const num = parseInt(s.replace(/\D/g, ''), 10);
+  if (!isNaN(num)) return String(num).slice(0, 3);
+  return s.slice(0, 3);
+}
+
+function extractCandidatesFromRenderedTable() {
+  const rows = [];
+  const tables = [...document.querySelectorAll('#main table.t')];
+  if (!tables.length) return rows;
+
+  tables.forEach(table => {
+    const ths = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim().toLowerCase());
+    const findCol = keys => ths.findIndex(h => keys.some(k => h === k || h.includes(k)));
+
+    const iChest = findCol(['chest']);
+    const iName  = findCol(['student name', 'name']);
+    const iGuard = findCol(["guardian", "father"]);
+    const iCls   = findCol(['class']);
+    const iGrp   = findCol(['group']);
+    const iGen   = findCol(['gender', 'sex']);
+    const iEv1   = findCol(['event 1', 'event1']);
+    const iEv2   = findCol(['event 2', 'event2']);
+    const iEv    = iEv1 === -1 ? findCol(['event']) : -1;
+    const iSch   = findCol(['school']);
+    const iZone  = findCol(['zone']);
+    const iBsp   = findCol(['bsp', 'student code']);
+
+    // টেবিলের উপরের কার্ড হেডার থেকে Zone নাম খুঁজে নেওয়া (Circle List-এর জন্য)
+    let cardZone = '';
+    const prevCard = table.closest('.tw')?.previousElementSibling;
+    if (prevCard && prevCard.querySelector('b')) {
+      cardZone = prevCard.querySelector('b').textContent.trim();
+    }
+
+    table.querySelectorAll('tbody tr').forEach(tr => {
+      const tds = [...tr.querySelectorAll('td')];
+      if (tds.length < 3) return;
+      const get = idx => (idx >= 0 && tds[idx]) ? tds[idx].textContent.trim() : '';
+
+      const rawChest = get(iChest);
+      const chestNo = normalizeChestDigits(rawChest);
+      const name = get(iName);
+      if (!chestNo || !name || name.toLowerCase().includes('no ') || name.toLowerCase().includes('পাওয়া যায়নি')) return;
+
+      const grp = get(iGrp).toUpperCase();
+      const gen = get(iGen).toUpperCase();
+      const evList = [];
+      if (iEv1 >= 0 && get(iEv1) && get(iEv1) !== '-') evList.push(get(iEv1).toUpperCase());
+      if (iEv2 >= 0 && get(iEv2) && get(iEv2) !== '-') evList.push(get(iEv2).toUpperCase());
+      if (iEv >= 0 && get(iEv) && get(iEv) !== '-') evList.push(get(iEv).toUpperCase());
+
+      rows.push({
+        chestNo,
+        name: name.toUpperCase(),
+        guardian: get(iGuard),
+        cls: get(iCls),
+        group: grp,
+        gender: gen,
+        events: evList,
+        eventText: evList.join(' & '),
+        school: get(iSch),
+        zone: get(iZone) || cardZone,
+        bspId: get(iBsp)
+      });
+    });
+  });
+
+  // Chest No অনুসারে ছোট থেকে বড় সাজানো
+  rows.sort((a, b) => (parseInt(a.chestNo, 10) || 0) - (parseInt(b.chestNo, 10) || 0));
+  return rows;
+}
+
+async function openChestNoPrintModal(candidates, listTitle) {
+  await ensureQrLib();
+
+  // যদি মূল লিস্ট পেজে কোনো ফিল্টার চালু থাকায় কম রো দেখায়, তবে অস্থায়ীভাবে 'All' করে পুরো ডেটা নেওয়া হচ্ছে
+  let finalCandidates = candidates || [];
+  const mainSelects = [...document.querySelectorAll('#main .toolbar select')];
+  const changedSelects = [];
+  mainSelects.forEach(sel => {
+    if (sel.value !== '' && sel.options.length > 0 && sel.options[0].value === '') {
+      changedSelects.push({ sel, prev: sel.value });
+      sel.value = '';
+      sel.dispatchEvent(new Event('change'));
+    }
+  });
+  if (changedSelects.length) {
+    const fullList = extractCandidatesFromRenderedTable();
+    if (fullList.length > finalCandidates.length) finalCandidates = fullList;
+    changedSelects.forEach(item => {
+      item.sel.value = item.prev;
+      item.sel.dispatchEvent(new Event('change'));
+    });
+  }
+
+  const valid = finalCandidates.filter(c => c.chestNo && c.name);
+  if (!valid.length) {
+    return toast('প্রিন্ট করার মতো কোনো Chest No পাওয়া যায়নি। আগে Chest No জেনারেট বা লোড করুন।', 'error');
+  }
+
+  const old = document.getElementById('chestPrintOverlay');
+  if (old) old.remove();
+
+  const overlay = h('div', {
+    id: 'chestPrintOverlay',
+    style: {
+      position: 'fixed', inset: '0', background: 'rgba(15, 23, 42, 0.72)',
+      zIndex: '99999', display: 'flex', flexDirection: 'column', padding: '14px'
+    }
+  });
+
+  const panel = h('div', {
+    style: {
+      background: '#F8FAFC', borderRadius: '14px', width: '100%', maxWidth: '1120px',
+      height: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column',
+      overflow: 'hidden', boxShadow: '0 20px 50px rgba(0,0,0,0.35)'
+    }
+  });
+
+  const f = { q: '', group: '', gender: '', event: '', school: '', zone: '' };
+  const groups   = [...new Set(valid.map(c => c.group).filter(Boolean))].sort();
+  const genders  = [...new Set(valid.map(c => c.gender).filter(Boolean))].sort();
+  const events   = [...new Set(valid.flatMap(c => c.events || []).filter(Boolean))].sort();
+  const schools  = [...new Set(valid.map(c => c.school).filter(Boolean))].sort();
+  const zones    = [...new Set(valid.map(c => c.zone).filter(Boolean))].sort();
+
+  const countBadge = h('span', {
+    style: { background: '#FEE2E2', color: '#B91C1C', fontWeight: '800', padding: '5px 12px', borderRadius: '999px', fontSize: '13px' }
+  });
+  const previewBox = h('div', {
+    style: { flex: '1', overflowY: 'auto', padding: '16px', background: '#E2E8F0' }
+  });
+
+  function getFiltered() {
+    return valid.filter(c => {
+      if (f.group && c.group !== f.group) return false;
+      if (f.gender && c.gender !== f.gender) return false;
+      if (f.event && !(c.events || []).includes(f.event)) return false;
+      if (f.school && c.school !== f.school) return false;
+      if (f.zone && c.zone !== f.zone) return false;
+      if (f.q) {
+        const hay = [c.chestNo, c.name, c.school, c.zone, c.eventText].join(' ').toLowerCase();
+        if (!hay.includes(f.q.toLowerCase())) return false;
+      }
+      return true;
+    });
+  }
+
+ function buildCardHtml(c) {
+    const topLine = [c.name, [c.group, c.gender, c.eventText].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    const qrPayload = [
+      'Chest: ' + c.chestNo,
+      c.name,
+      [c.group, c.gender].filter(Boolean).join(' '),
+      c.eventText,
+      c.school
+    ].filter(Boolean).join(' | ');
+
+    const qrSrc = makeQrSvgDataUrl(qrPayload);
+    return (
+      '<div class="cn-card">' +
+        '<div class="cn-header" title="' + topLine.replace(/"/g, '&quot;') + '">' + topLine + '</div>' +
+        '<div class="cn-num">' + c.chestNo + '</div>' +
+        (qrSrc ? '<img class="cn-qr" src="' + qrSrc + '" alt="QR">' : '') +
+      '</div>'
+    );
+  }
+
+  function renderPreview() {
+    const list = getFiltered();
+    const totalPages = Math.ceil(list.length / 4);
+    countBadge.textContent = 'Selected: ' + list.length + ' Chests (' + totalPages + ' A4 Page' + (totalPages === 1 ? '' : 's') + ')';
+
+    if (!list.length) {
+      previewBox.innerHTML = '<div style="text-align:center;padding:40px;color:#475569;font-weight:700;">এই ফিল্টারে কোনো Chest No পাওয়া যায়নি।</div>';
+      return;
+    }
+
+    let pagesHtml = '';
+    for (let i = 0; i < list.length; i += 4) {
+      const chunk = list.slice(i, i + 4);
+      let cards = chunk.map(buildCardHtml).join('');
+      while (chunk.length < 4) {
+        cards += '<div class="cn-card cn-empty"></div>';
+        chunk.push(null);
+      }
+      pagesHtml += '<div class="cn-a4-page">' + cards + '</div>';
+    }
+    previewBox.innerHTML = pagesHtml;
+  }
+
+  function printAllSheets() {
+    const list = getFiltered();
+    if (!list.length) return toast('প্রিন্ট করার মতো কোনো Chest No নেই।', 'error');
+
+    let pagesHtml = '';
+    for (let i = 0; i < list.length; i += 4) {
+      const chunk = list.slice(i, i + 4);
+      let cards = chunk.map(buildCardHtml).join('');
+      while (chunk.length < 4) {
+        cards += '<div class="cn-card cn-empty"></div>';
+        chunk.push(null);
+      }
+      pagesHtml += '<div class="cn-a4-page">' + cards + '</div>';
+    }
+
+    const css =
+      '@page { size: A4 landscape; margin: 5mm; }' +
+      '* { box-sizing: border-box; }' +
+      'body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      '.cn-a4-page { width: 287mm; height: 200mm; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; page-break-after: always; }' +
+      '.cn-a4-page:last-child { page-break-after: auto; }' +
+      '.cn-card { position: relative; border: 1.5px dashed #64748B; padding: 3.5mm 4.5mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: #fff; }' +
+      '.cn-card.cn-empty { border: 1px dashed #E2E8F0; }' +
+      '.cn-header { font-size: 9pt; font-weight: 700; color: #111827; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid #CBD5E1; padding-bottom: 1.5mm; }' +
+      '.cn-num { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 210pt; font-weight: 900; color: #DC2626; line-height: 0.82; letter-spacing: -6px; user-select: none; }' +
+      '.cn-qr { position: absolute; right: 3.5mm; bottom: 3.5mm; width: 26mm; height: 26mm; border: 1px solid #CBD5E1; padding: 1.5mm; background: #fff; image-rendering: pixelated; }';
+
+    const w = window.open('', '_blank');
+    w.document.open();
+    w.document.write('<!doctype html><html><head><title>Chest Numbers - ' + (listTitle || 'Print') + '</title><style>' + css + '</style></head><body>' + pagesHtml + '</body></html>');
+    w.document.close();
+    w.focus();
+    setTimeout(() => { w.print(); }, 450);
+  }
+
+  const headBar = h('div', {
+    style: {
+      padding: '12px 16px', background: '#0F3D2B', color: '#fff',
+      display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px'
+    }
+  },
+    h('div', { style: { fontWeight: '800', fontSize: '16px' } }, '🪪 Chest Number Print (A4 Landscape — 4 per page)'),
+    h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
+      h('button', {
+        type: 'button', class: 'btn',
+        style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '800' },
+        onclick: printAllSheets
+      }, '🖨️ Print A4 Chest Numbers'),
+      h('button', {
+        type: 'button', class: 'btn ghost',
+        style: { background: '#fff', color: '#0F172A' },
+        onclick: () => overlay.remove()
+      }, '✕ Close')
+    )
+  );
+
+  const filterBar = h('div', {
+    class: 'toolbar',
+    style: { padding: '10px 16px', background: '#fff', borderBottom: '1px solid #CBD5E1', margin: '0' }
+  },
+    h('input', { placeholder: 'Search chest no, name, school...', oninput: e => { f.q = e.target.value; renderPreview(); } }),
+    zones.length > 1 ? select([['', 'All Zones']].concat(zones.map(z => [z, z])), '', v => { f.zone = v; renderPreview(); }) : null,
+    schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(s => [s, s])), '', v => { f.school = v; renderPreview(); }) : null,
+    groups.length ? select([['', 'All Groups']].concat(groups.map(g => [g, 'Group ' + g])), '', v => { f.group = v; renderPreview(); }) : null,
+    genders.length ? select([['', 'All Genders']].concat(genders.map(g => [g, g])), '', v => { f.gender = v; renderPreview(); }) : null,
+    events.length ? select([['', 'All Events']].concat(events.map(ev => [ev, ev])), '', v => { f.event = v; renderPreview(); }) : null,
+    countBadge
+  );
+
+  const previewStyle = h('style', null, `
+    #chestPrintOverlay .cn-a4-page {
+      width: 100%; max-width: 960px; aspect-ratio: 297 / 210;
+      margin: 0 auto 18px; background: #fff;
+      display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15); padding: 8px; gap: 0;
+    }
+    #chestPrintOverlay .cn-card {
+      position: relative; border: 1.5px dashed #64748B; padding: 6px 10px;
+      display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+    }
+    #chestPrintOverlay .cn-card.cn-empty { border: 1px dashed #E2E8F0; }
+    #chestPrintOverlay .cn-header {
+      font-size: clamp(8.5px, 0.95vw, 10.5px); font-weight: 700; color: #111827;
+      text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      border-bottom: 1px solid #CBD5E1; padding-bottom: 3px;
+    }
+    #chestPrintOverlay .cn-num {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      font-size: clamp(105px, 18vw, 210px); font-weight: 900; color: #DC2626;
+      line-height: 0.82; letter-spacing: -6px;
+    }
+    #chestPrintOverlay .cn-qr {
+      position: absolute; right: 7px; bottom: 7px;
+      width: clamp(64px, 7.8vw, 82px); height: clamp(64px, 7.8vw, 82px);
+      border: 1px solid #CBD5E1; padding: 3px; background: #fff; image-rendering: pixelated;
+    }
+  `);
+
+  renderPreview();
+  panel.append(previewStyle, headBar, filterBar, previewBox);
+  overlay.append(panel);
+  document.body.appendChild(overlay);
+}
+
 function exportBar(getSpec) {
   if (S.profile && S.profile.role === 'User') return null;
+  const specSample = typeof getSpec === 'function' ? getSpec() : null;
+  const isListPage = specSample && specSample.type === 'list';
+
   const mk = (label, fn, customClass) => {
     const b = h('button', { class: 'btn ghost ' + (customClass || ''), type: 'button' }, label);
     b.addEventListener('click', async () => {
@@ -899,23 +1251,53 @@ function exportBar(getSpec) {
     });
     return b;
   };
+
+  const chestBtn = isListPage ? h('button', {
+    class: 'btn',
+    type: 'button',
+    style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '700' },
+    onclick: () => {
+      const list = extractCandidatesFromRenderedTable();
+      const titleEl = document.querySelector('.page-hero h2');
+      openChestNoPrintModal(list, titleEl ? titleEl.textContent : 'List');
+    }
+  }, '🪪 Chest No') : null;
+
   return h('div', { class: 'exportbar' },
     mk('Print', async spec => { printModel(await call('apiGetReportPreview', spec)); }),
     mk('PDF', async spec => { toast('Preparing the PDF. It takes a few seconds.'); downloadB64(await call('apiExportReport', spec, 'pdf')); }, 'btn-pdf'),
-    mk('Excel', async spec => { toast('Preparing the Excel file. It takes a few seconds.'); downloadB64(await call('apiExportReport', spec, 'xlsx')); }, 'btn-excel'));
+    mk('Excel', async spec => { toast('Preparing the Excel file. It takes a few seconds.'); downloadB64(await call('apiExportReport', spec, 'xlsx')); }, 'btn-excel'),
+    chestBtn
+  );
 }
-
 const setMain = (node, title) => {
   const m = $('#main');
+  if (m._chestObs) { m._chestObs.disconnect(); m._chestObs = null; }
   m.replaceChildren(
     h('div', { class: 'page-shell' },
       h('div', { class: 'page-hero' }, h('h2', null, title)),
       h('div', { class: 'page-sheet' }, node)
     )
   );
+  if (/list/i.test(String(title || '')) && !/create list/i.test(String(title || ''))) {
+    const ensureBtn = () => {
+      const bar = m.querySelector('.exportbar') || m.querySelector('.toolbar');
+      if (bar && !bar.querySelector('.chest-no-trigger')) {
+        bar.appendChild(h('button', {
+          class: 'btn small chest-no-trigger',
+          type: 'button',
+          style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '700' },
+          onclick: () => openChestNoPrintModal(extractCandidatesFromRenderedTable(), title)
+        }, '🪪 Chest No'));
+      }
+    };
+    ensureBtn();
+    const obs = new MutationObserver(() => ensureBtn());
+    obs.observe(m, { childList: true, subtree: true });
+    m._chestObs = obs;
+  }
   window.scrollTo(0, 0);
 };
-const emptyNote = t => h('div', { class: 'empty' }, t);
 
 /* ====================== login, shell, menu, router ====================== */
 let loginOpts = null;
@@ -1216,7 +1598,7 @@ async function pageDashboard() {
         h('div', { style: { marginTop: '12px' } }, h('b', null, 'Positions won (circle)')), donut(c.positions.first, c.positions.second, c.positions.third))));
     kids.push(h('h3', { class: 'sec' }, 'Zone ranking'));
     kids.push(rankTable(c.zoneScores, 'Zone'));
-    kids.push(h('h3', { class: 'sec' }, 'Top schools of the circle'));
+    kids.push(h('h3', { class: 'sec' }, 'Top 10 schools of the circle'));
     kids.push(rankTable(c.topSchools, 'School', 'Zone'));
     const person = a => h('div', { class: 'card person' }, h('div', { class: 'avatar' }, (a.name || a.designation || '?').trim().charAt(0).toUpperCase()),
       h('div', null, h('b', null, a.name || 'Name not entered yet'), h('div', null, a.designation + (a.zone ? ' · ' + zoneLabel(a.zone) : '')), a.contact ? h('small', null, a.contact) : null));
@@ -2286,15 +2668,13 @@ async function pageCwsnList() {
     }
   }
 
-  const filters = h('div', { class: 'toolbar' },
-    h('input', { placeholder: 'Search Name, Chest, BSP ID...', oninput: e => { f.q = e.target.value; renderTable(); } }),
-    schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(sc => [sc, sc])), '', v => { f.school = v; renderTable(); }) : null,
-    select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B']], '', v => { f.group = v; renderTable(); }),
-    select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
-    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; renderTable(); }),
-    countChip,
-    h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print List')
-  );
+  pageCwsnList
+  h('button', {
+      class: 'btn small',
+      type: 'button',
+      style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '700' },
+      onclick: () => openChestNoPrintModal(extractCandidatesFromRenderedTable(), 'CWSN List')
+    }, '🪪 Chest No')
 
   renderTable();
   root.append(
