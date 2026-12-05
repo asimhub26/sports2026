@@ -1982,7 +1982,7 @@ async function pageCwsnCreate() {
   root.append(heroArea, formArea, cardsArea);
 
   const classes = ['CLASS PP', 'CLASS I', 'CLASS II', 'CLASS III', 'CLASS IV', 'CLASS V'];
-  const events = ['50M RUN', 'FOOTBALL THROWING'];
+  const events = ['50M RUN', 'CRICKET BALL THROWING'];
 
   const schoolSel = h('select', { class: 'cwsn-sel' },
     h('option', { value: '' }, '-- Select School --'),
@@ -2291,7 +2291,7 @@ async function pageCwsnList() {
     schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(sc => [sc, sc])), '', v => { f.school = v; renderTable(); }) : null,
     select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B']], '', v => { f.group = v; renderTable(); }),
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
-    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['FOOTBALL THROWING', 'FOOTBALL THROWING']], '', v => { f.event = v; renderTable(); }),
+    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; renderTable(); }),
     countChip,
     h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print List')
   );
@@ -2506,7 +2506,7 @@ async function pageCwsnResult() {
     h('input', { placeholder: 'Search name, chest no or school', oninput: e => { f.q = e.target.value; fill(); } }),
     select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B']], '', v => { f.group = v; fill(); }),
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; fill(); }),
-    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['FOOTBALL THROWING', 'FOOTBALL THROWING']], '', v => { f.event = v; fill(); }),
+    select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; fill(); }),
     select([['', 'All Positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], '', v => { f.pos = v; fill(); }),
     h('label', null, h('input', { type: 'checkbox', onchange: e => { f.all = e.target.checked; fill(); } }), ' show undeclared'),
     h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print Result')
