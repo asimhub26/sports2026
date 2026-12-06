@@ -1329,23 +1329,60 @@ function loginError(msg) { const e = $('#loginErr'); e.textContent = msg || ''; 
 function markPh(sel) { sel.classList.toggle('ph', !sel.value); }
 
 function fillUsernames() {
-  const type = $('#lType').value, sa = type === 'School Admin';
-  $('#lUserSel').hidden = sa; $('#lUserTxt').hidden = !sa;
-  const sel = $('#lUserSel');
-  sel.replaceChildren(h('option', { value: '' }, 'Select username'));
-  ((loginOpts && loginOpts.usernames[type]) || []).forEach(u => sel.appendChild(h('option', { value: u }, u)));
-  sel.value = ''; markPh(sel);
+  const type = $('#lType').value;
+  const isPublic = type === 'Public';
+  const sa = type === 'School Admin';
+
+  // Public সিলেক্ট করলে Username এবং Password ঘর লুকানো থাকবে
+  const userSel = $('#lUserSel'), userTxt = $('#lUserTxt'), passEl = $('#lPass'), showBtn = $('#lShow');
+  if (userSel.parentElement) userSel.parentElement.style.display = isPublic ? 'none' : '';
+  if (passEl && passEl.parentElement) passEl.parentElement.style.display = isPublic ? 'none' : '';
+
+  userSel.hidden = sa || isPublic;
+  userTxt.hidden = !sa || isPublic;
+  if (showBtn) showBtn.hidden = isPublic;
+
+  if (isPublic) return;
+
+  userSel.replaceChildren(h('option', { value: '' }, 'Select username'));
+  ((loginOpts && loginOpts.usernames[type]) || []).forEach(u => userSel.appendChild(h('option', { value: u }, u)));
+  userSel.value = '';
+  markPh(userSel);
 }
 
 async function initLogin() {
   try {
     loginOpts = await api('apiGetLoginOptions');
     const t = $('#lType');
-    loginOpts.userTypes.forEach(x => t.appendChild(h('option', { value: x }, x)));
+    const types = Array.isArray(loginOpts.userTypes) ? [...loginOpts.userTypes] : [];
+    if (!types.includes('Public')) types.push('Public');
+    types.forEach(x => t.appendChild(h('option', { value: x }, x)));
   } catch (e) { loginError(e.message); }
-  $('#lType').addEventListener('change', e => { markPh(e.target); fillUsernames(); loginError(''); });
+
+  $('#lType').addEventListener('change', async e => {
+    markPh(e.target);
+    fillUsernames();
+    loginError('');
+    // User Type 'Public' সিলেক্ট করা মাত্রই Username/Password ছাড়া সরাসরি Dashboard-এ ঢুকবে
+    if (e.target.value === 'Public') {
+      const btn = $('#lGo');
+      btn.disabled = true;
+      btn.textContent = 'Opening Public View…';
+      try {
+        const res = await api('apiLogin', 'Public', 'Public', '');
+        startSession(res);
+      } catch (err) {
+        loginError(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Log in';
+      }
+    }
+  });
+
   $('#lUserSel').addEventListener('change', e => markPh(e.target));
   $('#lUserTxt').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 11); });
+
   const EYE_OPEN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
   const syncEye = () => {
@@ -1356,11 +1393,24 @@ async function initLogin() {
   };
   syncEye();
   $('#lShow').addEventListener('click', () => { const p = $('#lPass'); p.type = p.type === 'password' ? 'text' : 'password'; syncEye(); });
+
   $('#loginForm').addEventListener('submit', async ev => {
     ev.preventDefault(); loginError('');
-    const type = $('#lType').value, sa = type === 'School Admin';
-    const user = sa ? $('#lUserTxt').value : $('#lUserSel').value, pass = $('#lPass').value;
+    const type = $('#lType').value;
     if (!type) return loginError('Select user type.');
+
+    if (type === 'Public') {
+      const btn = $('#lGo'); btn.disabled = true; btn.textContent = 'Please wait…';
+      try {
+        const res = await api('apiLogin', 'Public', 'Public', '');
+        startSession(res);
+      } catch (e) { loginError(e.message); }
+      finally { btn.disabled = false; btn.textContent = 'Log in'; }
+      return;
+    }
+
+    const sa = type === 'School Admin';
+    const user = sa ? $('#lUserTxt').value : $('#lUserSel').value, pass = $('#lPass').value;
     if (sa && !/^\d{11}$/.test(user)) return loginError('Type the 11 digit number.');
     if (!sa && !user) return loginError('Select username.');
     if (!pass) return loginError('Enter password.');
@@ -1372,6 +1422,7 @@ async function initLogin() {
     } catch (e) { loginError(e.message); }
     finally { btn.disabled = false; btn.textContent = 'Log in'; }
   });
+
   const saved = store.get();
   if (saved) {
     try { const r = await api('apiGetSession', saved); startSession({ token: saved, profile: r.profile, menu: r.menu }); }
