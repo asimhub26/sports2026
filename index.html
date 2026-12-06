@@ -3850,7 +3850,7 @@ function pageResultView(level) {
   return async function (arg) {
     const wide = isWide();
     let zoneKey = level === 'zone' ? (arg || S.profile.zone || ZONES[0].key) : '';
-    const f = { q: '', group: '', gender: '', event: '', pos: '', all: false };
+    const f = { q: '', zone: '', school: '', group: '', gender: '', event: '', pos: '', printState: 'all', all: false };
     const root = h('div');
     const titleMap = {
       zone: 'Zone Result - ' + zoneLabel(zoneKey),
@@ -3868,51 +3868,239 @@ function pageResultView(level) {
     };
     const showZone = level !== 'zone';
     setMain(root, titleMap[level] || 'Result');
+
     const d = await busy(apiMap[level]);
     if (!d) return;
-    const events = [...new Set(d.rows.map(r => r.event))];
+
+    // প্রতিটি রেজাল্ট রো-এর ইউনিক কী (রেজাল্ট বদলে নতুন নাম এলে অটোমেটিক Not Printed দেখাবে)
+    const storageKey = 'res_printed_' + level + '_' + (zoneKey || 'all');
+    let printedSet = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (Array.isArray(saved)) printedSet = new Set(saved);
+    } catch (e) {}
+
+    const savePrinted = () => {
+      try { localStorage.setItem(storageKey, JSON.stringify([...printedSet])); } catch (e) {}
+    };
+
+    const resKey = r => [r.group, r.gender, r.event, r.position, r.chestNo, String(r.name || '').trim().toUpperCase()].join('|');
+    const picked = new Set();
+
+    const events = [...new Set(d.rows.map(r => r.event).filter(Boolean))];
+    const schools = [...new Set(d.rows.map(r => (r.schoolNo ? r.schoolNo + ' - ' : '') + (r.schoolName || '')).filter(s => s && s !== ' - '))].sort();
+    const zones = showZone ? [...new Set(d.rows.map(r => r.zoneLabel).filter(Boolean))].sort() : [];
+
+    const countChip = h('span', { class: 'chip' }, '0 selected');
+    const selectAllCb = h('input', {
+      type: 'checkbox',
+      onchange: e => {
+        const checked = e.target.checked;
+        currentVisible.forEach(r => {
+          const k = resKey(r);
+          if (checked) picked.add(k); else picked.delete(k);
+        });
+        fill();
+      }
+    });
+
+    let currentVisible = [];
     const tbody = h('tbody');
+
+    const updateCount = () => {
+      const totalDeclared = d.rows.filter(r => r.declared).length;
+      const printedCount = d.rows.filter(r => r.declared && printedSet.has(resKey(r))).length;
+      countChip.textContent = `${picked.size} selected | Printed: ${printedCount}/${totalDeclared}`;
+    };
+
     const fill = () => {
       let n = 0;
+      currentVisible = [];
       tbody.replaceChildren(...d.rows.map(r => {
         if (!f.all && !r.declared) return null;
-        if (f.group && r.group !== f.group) return null; if (f.gender && r.gender !== f.gender) return null;
-        if (f.event && r.event !== f.event) return null; if (f.pos && r.position !== f.pos) return null;
-        if (f.q && ![r.name, r.father, r.schoolName, r.schoolNo, r.chestNo, r.zoneLabel].join(' ').toLowerCase().includes(f.q.toLowerCase())) return null;
+        if (f.zone && r.zoneLabel !== f.zone) return null;
+        const schFull = (r.schoolNo ? r.schoolNo + ' - ' : '') + (r.schoolName || '');
+        if (f.school && schFull !== f.school) return null;
+        if (f.group && r.group !== f.group) return null;
+        if (f.gender && r.gender !== f.gender) return null;
+        if (f.event && r.event !== f.event) return null;
+        if (f.pos && r.position !== f.pos) return null;
+
+        const k = resKey(r);
+        const isPrinted = printedSet.has(k);
+        if (f.printState === 'printed' && !isPrinted) return null;
+        if (f.printState === 'not_printed' && isPrinted) return null;
+
+        if (f.q && ![r.name, r.father, r.schoolName, r.schoolNo, r.chestNo, r.zoneLabel, r.event].join(' ').toLowerCase().includes(f.q.toLowerCase())) return null;
+
         n++;
-        return h('tr', null, h('td', null, n), h('td', null, r.group), h('td', null, r.gender), h('td', null, r.event), h('td', null, r.position),
-          h('td', null, r.chestNo === '' ? '–' : h('span', { class: 'chest' }, r.chestNo)), h('td', null, r.found ? r.name : (r.declared ? 'Candidate not found' : '')), h('td', null, r.father), h('td', null, r.cls),
-          h('td', null, (r.schoolNo ? r.schoolNo + ' - ' : '') + r.schoolName), showZone ? h('td', null, r.zoneLabel) : null);
+        currentVisible.push(r);
+        const isChecked = picked.has(k);
+
+        return h('tr', {
+          style: isPrinted ? { background: '#F0FDF4' } : null
+        },
+          h('td', null, h('input', {
+            type: 'checkbox',
+            checked: isChecked,
+            onchange: e => {
+              if (e.target.checked) picked.add(k); else picked.delete(k);
+              selectAllCb.checked = currentVisible.length > 0 && currentVisible.every(x => picked.has(resKey(x)));
+              updateCount();
+            }
+          })),
+          h('td', null, n),
+          h('td', null, r.group),
+          h('td', null, r.gender),
+          h('td', null, r.event),
+          h('td', null, h('b', null, r.position)),
+          h('td', null, r.chestNo === '' ? '–' : h('span', { class: 'chest' }, r.chestNo)),
+          h('td', { style: { textAlign: 'left', fontWeight: '600' } }, r.found ? r.name : (r.declared ? 'Candidate not found' : '')),
+          h('td', { style: { textAlign: 'left' } }, r.father),
+          h('td', null, r.cls),
+          h('td', { style: { textAlign: 'left' } }, schFull),
+          showZone ? h('td', null, r.zoneLabel) : null,
+          h('td', null, isPrinted
+            ? h('span', { class: 'chip', style: { background: '#DCFCE7', color: '#15803D', borderColor: '#BBF7D0' } }, '✓ Printed')
+            : h('span', { class: 'chip', style: { background: '#FEF3C7', color: '#B45309', borderColor: '#FDE68A' } }, 'Not Printed')
+          )
+        );
       }).filter(Boolean));
-      if (!tbody.children.length) tbody.appendChild(h('tr', null, h('td', { colspan: showZone ? 11 : 10 }, emptyNote('No result to show.'))));
+
+      selectAllCb.checked = currentVisible.length > 0 && currentVisible.every(x => picked.has(resKey(x)));
+      updateCount();
+
+      if (!tbody.children.length) {
+        tbody.appendChild(h('tr', null, h('td', { colspan: showZone ? 13 : 12 }, emptyNote('No result to show.'))));
+      }
     };
+
+    function printSelectedResults() {
+      const targetRows = picked.size
+        ? d.rows.filter(r => picked.has(resKey(r)))
+        : currentVisible;
+
+      if (!targetRows.length) return toast('প্রিন্ট করার মতো কোনো রেজাল্ট পাওয়া যায়নি।', 'error');
+
+      // প্রিন্ট করা রো-গুলোকে Printed হিসেবে সেভ করা
+      targetRows.forEach(r => {
+        if (r.declared) printedSet.add(resKey(r));
+      });
+      savePrinted();
+      fill();
+
+      const rowsHtml = targetRows.map((r, idx) => {
+        const schFull = (r.schoolNo ? r.schoolNo + ' - ' : '') + (r.schoolName || '');
+        return '<tr>' +
+          '<td>' + (idx + 1) + '</td>' +
+          '<td>' + (r.group || '') + '</td>' +
+          '<td>' + (r.gender || '') + '</td>' +
+          '<td>' + (r.event || '') + '</td>' +
+          '<td><b>' + (r.position || '') + '</b></td>' +
+          '<td><b>' + (r.chestNo || '–') + '</b></td>' +
+          '<td style="text-align:left;font-weight:700;">' + (r.found ? r.name : '') + '</td>' +
+          '<td style="text-align:left;">' + (r.father || '') + '</td>' +
+          '<td>' + (r.cls || '') + '</td>' +
+          '<td style="text-align:left;">' + schFull + '</td>' +
+          (showZone ? '<td>' + (r.zoneLabel || '') + '</td>' : '') +
+        '</tr>';
+      }).join('');
+
+      const css =
+        '@page { size: A4 landscape; margin: 8mm; }' +
+        'body { font-family: Arial, Helvetica, sans-serif; margin: 0; color: #111827; }' +
+        'h2 { text-align: center; margin: 0 0 2px; font-size: 16pt; color: #0F3D2B; }' +
+        'p { text-align: center; margin: 0 0 10px; font-size: 11pt; font-weight: 700; }' +
+        'table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }' +
+        'th, td { border: 1px solid #334155; padding: 5px 6px; text-align: center; }' +
+        'th { background: #E2E8F0; font-weight: 800; }';
+
+      const w = window.open('', '_blank');
+      w.document.open();
+      w.document.write(
+        '<!doctype html><html><head><title>' + (titleMap[level] || 'Result') + '</title><style>' + css + '</style></head><body>' +
+        '<h2>KHANAKUL WEST CIRCLE SPORTS 2026</h2>' +
+        '<p>' + (titleMap[level] || 'Result Sheet') + ' (' + targetRows.length + ' Entries)</p>' +
+        '<table><thead><tr>' +
+          '<th>Sl</th><th>Group</th><th>Gender</th><th>Event</th><th>Position</th><th>Chest No</th><th>Name</th><th>Guardian\'s Name</th><th>Class</th><th>School</th>' +
+          (showZone ? '<th>Zone</th>' : '') +
+        '</tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+        '</body></html>'
+      );
+      w.document.close();
+      w.focus();
+      setTimeout(() => { w.print(); }, 400);
+    }
+
+    const actionBar = h('div', { class: 'toolbar', style: { marginBottom: '8px' } },
+      h('button', {
+        class: 'btn',
+        type: 'button',
+        style: { background: '#0F3D2B', borderColor: '#0F3D2B', color: '#fff', fontWeight: '700' },
+        onclick: printSelectedResults
+      }, '🖨️ Print Selected / Visible Results'),
+      h('button', {
+        class: 'btn ghost small',
+        type: 'button',
+        onclick: () => {
+          currentVisible.forEach(r => { if (r.declared) printedSet.add(resKey(r)); });
+          savePrinted();
+          fill();
+          toast('Marked visible rows as Printed.', 'ok');
+        }
+      }, '✓ Mark Visible Printed'),
+      h('button', {
+        class: 'btn ghost small',
+        type: 'button',
+        onclick: () => {
+          const target = picked.size ? [...picked] : currentVisible.map(resKey);
+          target.forEach(k => printedSet.delete(k));
+          savePrinted();
+          fill();
+          toast('Reset to Not Printed.', 'ok');
+        }
+      }, '↺ Reset Printed Status'),
+      countChip
+    );
+
     const filters = h('div', { class: 'toolbar' },
       h('input', { placeholder: 'Search name, chest no or school', oninput: e => { f.q = e.target.value; fill(); } }),
-      select([['', 'All groups'], ['A', 'Group A'], ['B', 'Group B'], ['C', 'Group C']], '', v => { f.group = v; fill(); }),
-      select([['', 'All genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; fill(); }),
-      select([['', 'All events']].concat(events.map(e => [e, e])), '', v => { f.event = v; fill(); }),
-      select([['', 'All positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], '', v => { f.pos = v; fill(); }),
-      h('label', null, h('input', { type: 'checkbox', onchange: e => { f.all = e.target.checked; fill(); } }), ' show events without result'));
-    fill();
-    root.append(exportBar(() => ({ type: 'results', level, zone: zoneKey })), filters,
-      h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null,
-        ['Sl', 'Group', 'Gender', 'Event', 'Position', 'Chest No', 'Name', "Guardian's Name", 'Class', 'School'].concat(showZone ? ['Zone'] : []).map(x => h('th', null, x)))), tbody)));
-  };
-}
+      select([['all', 'All (Printed & Not Printed)'], ['not_printed', 'Not Printed Only'], ['printed', 'Printed Only']], 'all', v => { f.printState = v; fill(); }),
+      showZone && zones.length ? select([['', 'All Zones']].concat(zones.map(z => [z, z])), '', v => { f.zone = v; fill(); }) : null,
+      schools.length ? select([['', 'All Schools']].concat(schools.map(s => [s, s])), '', v => { f.school = v; fill(); }) : null,
+      select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B'], ['C', 'Group C']], '', v => { f.group = v; fill(); }),
+      select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; fill(); }),
+      select([['', 'All Events']].concat(events.map(e => [e, e])), '', v => { f.event = e; fill(); }),
+      select([['', 'All Positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], '', v => { f.pos = v; fill(); }),
+      h('label', null, h('input', { type: 'checkbox', onchange: e => { f.all = e.target.checked; fill(); } }), ' Show events without result')
+    );
 
-function pageScore(level) {
-  return async function (arg) {
-    const zoneKey = level === 'zone' ? (arg || S.profile.zone || ZONES[0].key) : '';
-    const root = h('div');
-    setMain(root, level === 'zone' ? 'Zone Points - ' + zoneLabel(zoneKey) : 'Circle Points');
-    const d = await busy(() => level === 'zone' ? call('apiGetZoneScores', zoneKey) : call('apiGetCircleScores'));
-    if (!d) return;
-    const P = d.pointsPerPosition;
-    root.append(h('div', { class: 'note ok' }, 'Points: 1st = ' + P.FIRST + ', 2nd = ' + P.SECOND + ', 3rd = ' + P.THIRD + '. Equal points are ranked by more 1st places, then 2nd, then 3rd. Teams equal on everything share the rank (marked =).'),
-      exportBar(() => ({ type: 'points', level, zone: zoneKey })), rankTable(d.rows, level === 'zone' ? 'School' : 'Zone'));
-    if (d.unresolved) root.append(h('div', { class: 'note bad' }, d.unresolved + ' result(s) point to a chest number that is not in the list now and are not counted.'));
+    fill();
+
+    const headers = [
+      h('th', null, selectAllCb),
+      h('th', null, 'Sl'),
+      h('th', null, 'Group'),
+      h('th', null, 'Gender'),
+      h('th', null, 'Event'),
+      h('th', null, 'Position'),
+      h('th', null, 'Chest No'),
+      h('th', null, 'Name'),
+      h('th', null, "Guardian's Name"),
+      h('th', null, 'Class'),
+      h('th', null, 'School')
+    ];
+    if (showZone) headers.push(h('th', null, 'Zone'));
+    headers.push(h('th', null, 'Status'));
+
+    root.append(
+      exportBar(() => ({ type: 'results', level, zone: zoneKey })),
+      actionBar,
+      filters,
+      h('div', { class: 'tw' }, h('table', { class: 't' }, h('thead', null, h('tr', null, headers)), tbody))
+    );
   };
-}
+}}
 
 function pageResultCreate(level) {
   return async function (arg) {
