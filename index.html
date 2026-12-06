@@ -1276,6 +1276,21 @@ function exportBar(getSpec) {
     chestBtn
   );
 }
+ function emptyNote(msg) {
+  return h('div', {
+    style: {
+      padding: '22px 16px',
+      textAlign: 'center',
+      color: '#64748B',
+      fontWeight: '700',
+      fontSize: '14px',
+      background: '#F8FAFC',
+      border: '1px dashed #CBD5E1',
+      borderRadius: '10px',
+      margin: '8px 0'
+    }
+  }, msg || 'No data found.');
+}
 const setMain = (node, title) => {
   const m = $('#main');
   if (m._chestObs) { m._chestObs.disconnect(); m._chestObs = null; }
