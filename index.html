@@ -324,6 +324,21 @@ const ZONES = [
 const CLASSES = ['CLASS PP', 'CLASS I', 'CLASS II', 'CLASS III', 'CLASS IV', 'CLASS V'];
 const S = { token: null, profile: null, menu: [], activeId: '' };
 
+ function emptyNote(msg) {
+  return h('div', {
+    style: {
+      padding: '24px 16px',
+      textAlign: 'center',
+      color: '#64748B',
+      fontWeight: '700',
+      fontSize: '14px',
+      background: '#F8FAFC',
+      border: '1px dashed #CBD5E1',
+      borderRadius: '10px',
+      margin: '8px 0'
+    }
+  }, msg || 'No data found.');
+}
 /** Builds elements without innerHTML, so names typed by users can never run as code. */
 function h(tag, props, ...kids) {
   const e = document.createElement(tag);
