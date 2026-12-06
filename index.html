@@ -3685,11 +3685,13 @@ async function pageCircleList() {
       select([['', 'All zones']].concat(ZONES.map(z => [z.key, z.label])), zoneKey, v => { zoneKey = v; draw(); })
     );
 
+    const getStdCode = r => r.studentCode || r.bspId || r.code || r.student_code || '–';
+
     const match = r => (!f.group || r.group === f.group) && (!f.gender || r.gender === f.gender) && (!f.cls || r.cls === f.cls) &&
-      (!f.q || [r.name, r.father, r.schoolName, r.event1, r.event2, r.chestNo].join(' ').toLowerCase().includes(f.q.toLowerCase()));
+      (!f.q || [r.name, r.father, r.schoolName, r.event1, r.event2, r.chestNo, getStdCode(r)].join(' ').toLowerCase().includes(f.q.toLowerCase()));
 
     const filters = h('div', { class: 'toolbar' },
-      h('input', { placeholder: 'Search name, school, event or chest no', value: f.q, oninput: e => { f.q = e.target.value; fill(); } }),
+      h('input', { placeholder: 'Search name, school, student code or chest no', value: f.q, oninput: e => { f.q = e.target.value; fill(); } }),
       select([['', 'All groups'], 'A', 'B', 'C'].map(x => Array.isArray(x) ? x : [x, 'Group ' + x]), f.group, v => { f.group = v; fill(); }),
       select([['', 'All genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], f.gender, v => { f.gender = v; fill(); }),
       select([['', 'All classes']].concat(CLASSES.map(c => [c, c])), f.cls, v => { f.cls = v; fill(); }),
@@ -3714,6 +3716,7 @@ async function pageCircleList() {
           h('td', null, r.gender),
           h('td', null, r.event1),
           h('td', null, r.event2 || ''),
+          h('td', { style: { fontWeight: '600' } }, getStdCode(r)),
           h('td', { style: { textAlign: 'left' } }, r.schoolName)
         )));
 
@@ -3725,12 +3728,12 @@ async function pageCircleList() {
             h('div', null, h('span', { class: 'chip' }, list.length + ' students'))
           ),
           h('div', { class: 'tw' }, h('table', { class: 't' },
-            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Name of School'].map(x => h('th', null, x)))),
+            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Student Code', 'Name of School'].map(x => h('th', null, x)))),
             tbody
           ))
         );
       }).filter(Boolean));
-      if (!listContainer.children.length) listContainer.replaceChildren(emptyNote('কোনো এন্ট্রি পাওয়া যায়নি।'));
+      if (!listContainer.children.length) listContainer.replaceChildren(emptyNote('কোনো এন্ট্রি পাওয়া যায়নি।'));
     };
 
     fill();
@@ -3744,7 +3747,7 @@ async function pageCircleList() {
         )
       ),
       S.profile.role === 'User' ? null :
-     h('div', { class: 'toolbar' },
+      h('div', { class: 'toolbar' },
         zoneKey ? h('b', null, 'This zone:') : null,
         zoneKey ? exportBar(() => ({ type: 'circle.list', zone: zoneKey })) : null,
         h('b', null, 'Whole circle:'),
