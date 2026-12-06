@@ -324,21 +324,6 @@ const ZONES = [
 const CLASSES = ['CLASS PP', 'CLASS I', 'CLASS II', 'CLASS III', 'CLASS IV', 'CLASS V'];
 const S = { token: null, profile: null, menu: [], activeId: '' };
 
- function emptyNote(msg) {
-  return h('div', {
-    style: {
-      padding: '24px 16px',
-      textAlign: 'center',
-      color: '#64748B',
-      fontWeight: '700',
-      fontSize: '14px',
-      background: '#F8FAFC',
-      border: '1px dashed #CBD5E1',
-      borderRadius: '10px',
-      margin: '8px 0'
-    }
-  }, msg || 'No data found.');
-}
 /** Builds elements without innerHTML, so names typed by users can never run as code. */
 function h(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -3900,6 +3885,19 @@ function pageResultView(level) {
   };
 }
 
+function pageScore(level) {
+  return async function (arg) {
+    const zoneKey = level === 'zone' ? (arg || S.profile.zone || ZONES[0].key) : '';
+    const root = h('div');
+    setMain(root, level === 'zone' ? 'Zone Points - ' + zoneLabel(zoneKey) : 'Circle Points');
+    const d = await busy(() => level === 'zone' ? call('apiGetZoneScores', zoneKey) : call('apiGetCircleScores'));
+    if (!d) return;
+    const P = d.pointsPerPosition;
+    root.append(h('div', { class: 'note ok' }, 'Points: 1st = ' + P.FIRST + ', 2nd = ' + P.SECOND + ', 3rd = ' + P.THIRD + '. Equal points are ranked by more 1st places, then 2nd, then 3rd. Teams equal on everything share the rank (marked =).'),
+      exportBar(() => ({ type: 'points', level, zone: zoneKey })), rankTable(d.rows, level === 'zone' ? 'School' : 'Zone'));
+    if (d.unresolved) root.append(h('div', { class: 'note bad' }, d.unresolved + ' result(s) point to a chest number that is not in the list now and are not counted.'));
+  };
+}
 
 function pageResultCreate(level) {
   return async function (arg) {
