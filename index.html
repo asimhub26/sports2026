@@ -2423,11 +2423,11 @@ async function pageCwsnCreate() {
   const bspInp = h('input', { class: 'cwsn-inp', placeholder: 'Enter BSP ID (e.g. 14-digit ID)', maxlength: 20 });
 
   function updateGroupBox() {
-    const g = cwsnComputeGroup(clsSel.value);
-    if (g === 'A') {
-      grpDisplay.replaceChildren(h('span', null, 'GROUP A'), h('span', { style: { fontSize: '11.5px' } }, 'PP to Class II'));
-    } else if (g === 'B') {
-      grpDisplay.replaceChildren(h('span', null, 'GROUP B'), h('span', { style: { fontSize: '11.5px' } }, 'Class III to V'));
+    const c = String(clsSel.value || '').trim().toUpperCase();
+    if (c === 'CLASS PP' || c === 'CLASS I' || c === 'CLASS II') {
+      grpDisplay.replaceChildren(h('span', null, 'GROUP D'), h('span', { style: { fontSize: '11.5px' } }, 'PP to Class II'));
+    } else if (c === 'CLASS III' || c === 'CLASS IV' || c === 'CLASS V') {
+      grpDisplay.replaceChildren(h('span', null, 'GROUP E'), h('span', { style: { fontSize: '11.5px' } }, 'Class III to V'));
     } else {
       grpDisplay.replaceChildren(h('span', null, 'Select Class First'), h('span', { style: { fontSize: '11.5px' } }, 'Auto Group'));
     }
@@ -3850,19 +3850,102 @@ async function pageGlance() {
 }
 
 async function pageJudgement(arg) {
-  const wide = isWide();
   const level = arg === 'CIRCLE' ? 'circle' : 'zone';
   const zoneKey = level === 'zone' ? (arg || S.profile.zone) : '';
   const title = 'Judgement Sheet - ' + (level === 'circle' ? 'Circle' : zoneLabel(zoneKey));
   const root = h('div'), box = h('div');
-  const spec = () => ({ type: 'judgement', level, zone: zoneKey });
-  root.append(h('div', { class: 'note' }, 'Judgement Sheets are printed after the chest numbers are final. Zone sheets show school numbers, the circle sheet shows zone short names.'),
-    exportBar(spec), h('div', { class: 'toolbar' }, h('button', { class: 'btn ghost', type: 'button', onclick: preview }, 'Preview pages')), box);
-  setMain(root, title);
-  async function preview() {
-    try { const m = await busy(() => call('apiGetReportPreview', spec()), true); if (m) box.replaceChildren(renderModel(m)); else throw new Error('x'); }
-    catch (e) { box.replaceChildren(h('div', { class: 'note bad' }, 'The Judgement Sheet is not ready yet. ' + (level === 'zone' ? 'Every school of the zone must do Final Submit first.' : 'Circle chest numbers must be frozen first.'))); }
+
+  const f = { group: '', gender: '', event: '' };
+  const spec = () => ({
+    type: 'judgement',
+    level,
+    zone: zoneKey,
+    group: f.group,
+    gender: f.gender,
+    event: f.event
+  });
+
+  const catTabs = [
+    { label: 'All Categories', group: '', gender: '' },
+    { label: 'Group A · Boys', group: 'A', gender: 'BOYS' },
+    { label: 'Group A · Girls', group: 'A', gender: 'GIRLS' },
+    { label: 'Group B · Boys', group: 'B', gender: 'BOYS' },
+    { label: 'Group B · Girls', group: 'B', gender: 'GIRLS' },
+    { label: 'Group C · Boys', group: 'C', gender: 'BOYS' },
+    { label: 'Group C · Girls', group: 'C', gender: 'GIRLS' }
+  ];
+
+  const tabsWrap = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' } });
+  const grpSel = select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B'], ['C', 'Group C']], '', v => {
+    f.group = v; renderTabs(); preview();
+  });
+  const genSel = select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => {
+    f.gender = v; renderTabs(); preview();
+  });
+  const evSel = select([
+    ['', 'All Events / Sheets'],
+    ['RUNNING', 'All Running Events'],
+    ['SUTTLE RACE', 'SUTTLE RACE'],
+    ['75M RUN', '75M RUN'],
+    ['100M RUN', '100M RUN'],
+    ['200M RUN', '200M RUN'],
+    ['LONG JUMP', 'LONG JUMP'],
+    ['YOGA', 'YOGA'],
+    ['GYMNASTICS', 'GYMNASTICS'],
+    ['HIGH JUMP', 'HIGH JUMP']
+  ], '', v => { f.event = v; preview(); });
+
+  function renderTabs() {
+    tabsWrap.replaceChildren(
+      ...catTabs.map(c => {
+        const active = f.group === c.group && f.gender === c.gender;
+        return h('button', {
+          type: 'button',
+          class: 'btn small',
+          style: active
+            ? { background: '#0F3D2B', color: '#fff', borderColor: '#0F3D2B' }
+            : { background: '#F8FAFC', color: '#1E293B', borderColor: '#CBD5E1' },
+          onclick: () => {
+            f.group = c.group;
+            f.gender = c.gender;
+            grpSel.value = c.group;
+            genSel.value = c.gender;
+            renderTabs();
+            preview();
+          }
+        }, c.label);
+      })
+    );
   }
+
+  const filterBar = h('div', { class: 'toolbar' },
+    h('span', { style: { fontWeight: '700', color: '#0F3D2B' } }, 'Category Filter:'),
+    grpSel,
+    genSel,
+    evSel,
+    h('button', { class: 'btn ghost', type: 'button', onclick: preview }, '🔄 Preview')
+  );
+
+  renderTabs();
+  root.append(
+    h('div', { class: 'note' }, 'ক্যাটাগরি (Group / Gender / Event) সিলেক্ট করলে শুধুমাত্র সেই ক্যাটাগরির Judgement Sheet প্রিভিউ এবং Print / PDF / Excel হবে।'),
+    tabsWrap,
+    filterBar,
+    exportBar(spec),
+    box
+  );
+  setMain(root, title);
+
+  async function preview() {
+    try {
+      const m = await busy(() => call('apiGetReportPreview', spec()), true);
+      if (m) box.replaceChildren(renderModel(m));
+      else throw new Error('x');
+    } catch (e) {
+      box.replaceChildren(h('div', { class: 'note bad' }, 'The Judgement Sheet is not ready yet. ' + (level === 'zone' ? 'Every school of the zone must do Final Submit first.' : 'Circle chest numbers must be frozen first.')));
+    }
+  }
+  preview();
 }
 
 /* ====================== Results, points, Create result ====================== */
