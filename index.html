@@ -2649,9 +2649,15 @@ async function pageCwsnList() {
   const students = d.students || [];
 
   const f = { q: '', group: '', gender: '', event: '', school: '' };
-  const schools = [...new Set(students.map(s => s.schoolName).filter(Boolean))];
+  const schools = [...new Set(students.map(s => s.schoolName).filter(Boolean))].sort();
+  const events = [...new Set([
+    ...(Array.isArray(d.events) ? d.events : []),
+    ...students.map(s => s.event1),
+    ...students.map(s => s.event2)
+  ].filter(Boolean))];
+
   const tbody = h('tbody');
-  const countChip = h('span', { class: 'chip' });
+  const countChip = h('span', { class: 'chip' }, 'Total: ' + students.length);
 
   function renderTable() {
     let sl = 0;
@@ -2681,36 +2687,47 @@ async function pageCwsnList() {
       );
     }).filter(Boolean);
 
-    countChip.textContent = 'Total: ' + rows.length;
+    countChip.textContent = 'Showing: ' + rows.length + ' / ' + students.length;
+
     if (!rows.length) {
-      tbody.replaceChildren(h('tr', null, h('td', { colspan: 12 }, emptyNote('কোনো CWSN ক্যান্ডিডেট পাওয়া যায়নি।'))));
-    } else {
-      tbody.replaceChildren(...rows);
+      tbody.replaceChildren(
+        h('tr', null, h('td', { colspan: 12 }, emptyNote('No CWSN candidate found.')))
+      );
+      return;
     }
+    tbody.replaceChildren(...rows);
   }
 
-  pageCwsnList
-  h('button', {
-      class: 'btn small',
-      type: 'button',
-      style: { background: '#DC2626', borderColor: '#DC2626', color: '#fff', fontWeight: '700' },
-      onclick: () => openChestNoPrintModal(extractCandidatesFromRenderedTable(), 'CWSN List')
-    }, '🪪 Chest No')
+  const filterBar = h('div', { class: 'toolbar' },
+    h('input', {
+      placeholder: 'Search name, chest no, BSP ID or school...',
+      oninput: e => { f.q = e.target.value; renderTable(); }
+    }),
+    schools.length ? select([['', 'All Schools']].concat(schools.map(s => [s, s])), '', v => { f.school = v; renderTable(); }) : null,
+    select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B'], ['C', 'Group C']], '', v => { f.group = v; renderTable(); }),
+    select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
+    select([['', 'All Events']].concat(events.map(ev => [ev, ev])), '', v => { f.event = v; renderTable(); }),
+    countChip
+  );
 
   renderTable();
+
   root.append(
-    filters,
+    exportBar(() => ({ type: 'cwsn_list' })),
+    filterBar,
     h('div', { class: 'tw' },
       h('table', { class: 't' },
-        h('thead', null, h('tr', null,
-          ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'BSP ID', 'School'].map(t => h('th', null, t))
-        )),
+        h('thead', null,
+          h('tr', null,
+            ['Sl', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'BSP ID', 'School']
+              .map(title => h('th', null, title))
+          )
+        ),
         tbody
       )
     )
   );
 }
-
 /* 3. CWSN -> CWSN Result Create (Category-wise) */
 async function pageCwsnResultCreate() {
   const root = h('div', { class: 'cwsn-wrap' });
