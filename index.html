@@ -3650,6 +3650,7 @@ async function pageStudentCode() {
   renderAll();
 }
  /* ====================== Qualification Certificate (Subdivision Qualifiers) ====================== */
+/* ====================== Qualification Certificate (Subdivision Qualifiers) ====================== */
 async function pageQualificationCert() {
   if (!document.getElementById('noto-bengali-font')) {
     const lk = document.createElement('link');
@@ -3662,6 +3663,250 @@ async function pageQualificationCert() {
     const st = document.createElement('style');
     st.id = 'qc-ui-css';
     st.textContent = `
+      .qc-hero {
+        background: linear-gradient(135deg, #0F3D2B 0%, #1B5E42 58%, #247251 100%);
+        color: #fff;
+        border-radius: 14px;
+        padding: 18px 22px;
+        margin-bottom: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        box-shadow: 0 8px 22px rgba(15, 61, 43, 0.16);
+      }
+      .qc-hero-title { font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
+      .qc-hero-sub { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+      .qc-stats { display: flex; flex-wrap: wrap; gap: 10px; }
+      .qc-stat-pill {
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .qc-stat-pill.ok { background: #DCFCE7; color: #14532D; border-color: #86EFAC; }
+      .qc-stat-pill.pend { background: #FEF3C7; color: #78350F; border-color: #FDE68A; }
+
+      .qc-toolbar {
+        background: #fff;
+        border: 1px solid #D5E2DA;
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        box-shadow: 0 3px 12px rgba(15, 61, 43, 0.04);
+      }
+      .qc-tb-left, .qc-tb-right {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      .qc-search {
+        height: 40px;
+        padding: 0 14px;
+        border: 1.5px solid #CBD5E1;
+        border-radius: 10px;
+        font-size: 13.5px;
+        min-width: 240px;
+        background: #F8FAFC;
+      }
+      .qc-search:focus {
+        background: #fff;
+        border-color: #1F6B4A;
+        box-shadow: 0 0 0 3px rgba(31, 107, 74, 0.14);
+        outline: none;
+      }
+      .qc-zone-sel {
+        height: 40px;
+        padding: 0 12px;
+        border: 1.5px solid #CBD5E1;
+        border-radius: 10px;
+        font-size: 13.5px;
+        font-weight: 600;
+        background: #F8FAFC;
+      }
+      .qc-tab-group {
+        display: inline-flex;
+        background: #F1F5F9;
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid #E2E8F0;
+        gap: 4px;
+      }
+      .qc-tab {
+        padding: 6px 14px;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        color: #475569;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+      }
+      .qc-tab:hover { color: #0F3D2B; background: rgba(255,255,255,0.6); }
+      .qc-tab.active {
+        background: #0F3D2B;
+        color: #fff;
+        box-shadow: 0 2px 6px rgba(15, 61, 43, 0.22);
+      }
+
+      .qc-card-wrap {
+        background: #fff;
+        border: 1px solid #D5E2DA;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 6px 22px rgba(15, 61, 43, 0.06);
+      }
+      .qc-scroll { width: 100%; overflow-x: auto; }
+      .qc-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1120px;
+      }
+      .qc-tbl thead th {
+        background: #0F3D2B;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 13px 12px;
+        text-align: center;
+        white-space: nowrap;
+        border-right: 1px solid rgba(255,255,255,0.08);
+      }
+      .qc-tbl thead th.left { text-align: left; }
+      .qc-tbl tbody td {
+        padding: 13px 12px;
+        border-bottom: 1px solid #E6EFEA;
+        font-size: 13.5px;
+        color: #1E293B;
+        text-align: center;
+        vertical-align: middle;
+      }
+      .qc-tbl tbody td.left { text-align: left; }
+      .qc-tbl tbody tr:nth-child(even) { background: #FAFDFB; }
+      .qc-tbl tbody tr:hover { background: #ECF7F1; }
+      .qc-tbl tbody tr.qc-done-row { background: #F0FDF4; }
+      .qc-tbl tbody tr.qc-done-row:hover { background: #DCFCE7; }
+
+      .qc-chest {
+        display: inline-block;
+        min-width: 38px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: #E6F4EC;
+        color: #0F3D2B;
+        border: 1px solid #B7DEC8;
+        font-weight: 800;
+        font-size: 13px;
+      }
+      .qc-name-cell {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-width: 270px;
+      }
+      .qc-stu-name { font-weight: 800; color: #0F172A; font-size: 14px; line-height: 1.3; }
+      .qc-stu-sub { font-size: 12px; color: #64748B; margin-top: 3px; }
+      .qc-div-pill {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 7px;
+        background: #EFF6FF;
+        color: #1D4ED8;
+        border: 1px solid #BFDBFE;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .qc-ev-pill {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 7px;
+        background: #FEF9C3;
+        color: #854D0E;
+        border: 1px solid #FDE68A;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .qc-code-pill {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 7px;
+        background: #F1F5F9;
+        color: #0F172A;
+        border: 1px solid #CBD5E1;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .qc-code-pill.miss { color: #B45309; background: #FFFBEB; border-color: #FDE68A; font-family: inherit; }
+      .qc-sch-box { min-width: 210px; max-width: 260px; white-space: normal; line-height: 1.35; }
+      .qc-sch-name { font-weight: 700; color: #0F172A; font-size: 13px; }
+      .qc-zone-sub { font-size: 11.8px; color: #475569; margin-top: 2px; }
+
+      .qc-fill-btn {
+        padding: 7px 13px;
+        border-radius: 8px;
+        border: none;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        background: #1F6B4A;
+        color: #fff;
+        white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(31, 107, 74, 0.2);
+        transition: all 0.15s ease;
+      }
+      .qc-fill-btn:hover { background: #0F3D2B; transform: translateY(-1px); }
+      .qc-fill-btn.edit { background: #0284C7; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.22); }
+      .qc-fill-btn.edit:hover { background: #0369A1; }
+
+      .qc-badge {
+        display: inline-block;
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .qc-badge.ready { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+      .qc-badge.pend { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+
+      .qc-print-btn {
+        padding: 7px 13px;
+        border-radius: 8px;
+        border: 1.5px solid #0F3D2B;
+        background: #0F3D2B;
+        color: #fff;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .qc-print-btn:disabled {
+        background: #F1F5F9;
+        border-color: #CBD5E1;
+        color: #94A3B8;
+        cursor: not-allowed;
+      }
+
+      /* Modal Styling */
       .qc-modal-bg {
         position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
         z-index: 99990; display: flex; align-items: center; justify-content: center; padding: 14px;
@@ -3673,30 +3918,30 @@ async function pageQualificationCert() {
       }
       .qc-modal-head {
         background: linear-gradient(135deg, #0F3D2B, #1F6B4A); color: #fff;
-        padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;
+        padding: 15px 20px; display: flex; align-items: center; justify-content: space-between;
       }
       .qc-modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
       .qc-sec-box {
-        background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 13px 15px;
+        background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px 16px;
       }
       .qc-sec-box.edit { background: #F0FDF4; border-color: #BBF7D0; }
       .qc-sec-title { font-size: 13px; font-weight: 800; color: #0F3D2B; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.4px; }
-      .qc-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-      .qc-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .qc-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .qc-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
       @media (max-width: 640px) {
         .qc-grid-3, .qc-grid-2 { grid-template-columns: 1fr; }
       }
-      .qc-fld { display: flex; flex-direction: column; gap: 4px; }
+      .qc-fld { display: flex; flex-direction: column; gap: 5px; }
       .qc-lbl { font-size: 12px; font-weight: 700; color: #334155; }
       .qc-req { color: #DC2626; font-weight: 900; margin-left: 2px; }
       .qc-inp {
-        width: 100%; height: 38px; padding: 0 10px; border: 1.5px solid #CBD5E1;
+        width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #CBD5E1;
         border-radius: 8px; font-size: 13.5px; font-weight: 600; color: #0F172A; background: #fff;
       }
       .qc-inp:disabled { background: #E2E8F0; color: #334155; border-color: #CBD5E1; cursor: not-allowed; }
       .qc-inp:focus { border-color: #1F6B4A; outline: none; box-shadow: 0 0 0 3px rgba(31, 107, 74, 0.15); }
       .qc-modal-foot {
-        padding: 12px 20px; background: #F8FAFC; border-top: 1px solid #E2E8F0;
+        padding: 13px 20px; background: #F8FAFC; border-top: 1px solid #E2E8F0;
         display: flex; justify-content: flex-end; gap: 10px;
       }
     `;
@@ -3783,7 +4028,7 @@ async function pageQualificationCert() {
   function printQualificationCertificates(list) {
     const ready = list.filter(c => c.filled);
     if (!ready.length) {
-      return toast('প্রিন্ট/PDF করার আগে ক্যান্ডিডেটের Edit বাটনে ক্লিক করে ঠিকানা ও মাপ সেভ করুন।', 'error');
+      return toast('প্রিন্ট/PDF করার আগে ক্যান্ডিডেটের Fill Form / Edit বাটনে ক্লিক করে ঠিকানা ও মাপ সেভ করুন।', 'error');
     }
     if (ready.length < list.length) {
       toast((list.length - ready.length) + ' জনের ফর্ম অসম্পূর্ণ থাকায় শুধুমাত্র সেভ করা ' + ready.length + ' জনের সার্টিফিকেট তৈরি হচ্ছে।');
@@ -3987,15 +4232,15 @@ async function pageQualificationCert() {
     const pendCnt = total - savedCnt;
 
     heroBox.replaceChildren(
-      h('div', { class: 'sc-hero' },
+      h('div', { class: 'qc-hero' },
         h('div', null,
-          h('div', { class: 'sc-hero-title' }, pageTitle || 'Qualification Certificate (Subdivision Qualifiers)'),
-          h('div', { class: 'sc-hero-sub' }, 'Circle Level 1st Place Holders • Fill Address & Measurements to Generate A4 Portrait Certificate')
+          h('div', { class: 'qc-hero-title' }, pageTitle || 'Qualification Certificate (Subdivision Qualifiers)'),
+          h('div', { class: 'qc-hero-sub' }, 'Circle Level 1st Place Holders • Fill Address & Measurements to Generate A4 Portrait Certificate')
         ),
-        h('div', { class: 'sc-stats' },
-          h('span', { class: 'sc-stat-pill' }, 'Total: ' + total),
-          h('span', { class: 'sc-stat-pill ok' }, 'Completed: ' + savedCnt),
-          h('span', { class: 'sc-stat-pill pend' }, 'Pending: ' + pendCnt)
+        h('div', { class: 'qc-stats' },
+          h('span', { class: 'qc-stat-pill' }, 'Total: ' + total),
+          h('span', { class: 'qc-stat-pill ok' }, 'Completed: ' + savedCnt),
+          h('span', { class: 'qc-stat-pill pend' }, 'Pending: ' + pendCnt)
         )
       )
     );
@@ -4013,36 +4258,38 @@ async function pageQualificationCert() {
     });
 
     filterBar.replaceChildren(
-      h('div', { class: 'sc-bar' },
-        h('div', { class: 'sc-bar-group' },
+      h('div', { class: 'qc-toolbar' },
+        h('div', { class: 'qc-tb-left' },
           h('input', {
-            class: 'sc-search-inp',
+            class: 'qc-search',
             placeholder: 'Search name, chest no, school...',
             value: searchQ,
             oninput: e => { searchQ = e.target.value; renderAll(); }
           }),
-          zones.length > 1 ? select([['', 'All Zones']].concat(zones.map(z => [z, z])), zoneFilt, v => { zoneFilt = v; renderAll(); }) : null,
-          h('button', {
-            type: 'button',
-            class: 'sc-tab' + (filterMode === 'ALL' ? ' active' : ''),
-            onclick: () => { filterMode = 'ALL'; renderAll(); }
-          }, 'All (' + total + ')'),
-          h('button', {
-            type: 'button',
-            class: 'sc-tab' + (filterMode === 'PENDING' ? ' active' : ''),
-            onclick: () => { filterMode = 'PENDING'; renderAll(); }
-          }, 'Pending (' + pendCnt + ')'),
-          h('button', {
-            type: 'button',
-            class: 'sc-tab' + (filterMode === 'SAVED' ? ' active' : ''),
-            onclick: () => { filterMode = 'SAVED'; renderAll(); }
-          }, 'Completed (' + savedCnt + ')')
+          zones.length > 1 ? select([['', 'All Zones']].concat(zones.map(z => [z, z])), zoneFilt, v => { zoneFilt = v; renderAll(); }, { class: 'qc-zone-sel' }) : null,
+          h('div', { class: 'qc-tab-group' },
+            h('button', {
+              type: 'button',
+              class: 'qc-tab' + (filterMode === 'ALL' ? ' active' : ''),
+              onclick: () => { filterMode = 'ALL'; renderAll(); }
+            }, 'All (' + total + ')'),
+            h('button', {
+              type: 'button',
+              class: 'qc-tab' + (filterMode === 'PENDING' ? ' active' : ''),
+              onclick: () => { filterMode = 'PENDING'; renderAll(); }
+            }, 'Pending (' + pendCnt + ')'),
+            h('button', {
+              type: 'button',
+              class: 'qc-tab' + (filterMode === 'SAVED' ? ' active' : ''),
+              onclick: () => { filterMode = 'SAVED'; renderAll(); }
+            }, 'Completed (' + savedCnt + ')')
+          )
         ),
-        h('div', { class: 'sc-bar-group' },
+        h('div', { class: 'qc-tb-right' },
           h('button', {
             type: 'button',
             class: 'btn',
-            style: { background: '#0F3D2B', borderColor: '#0F3D2B', color: '#fff' },
+            style: { background: '#0F3D2B', color: '#fff', height: '40px', padding: '0 16px' },
             onclick: () => {
               const target = picked.size ? visible.filter(c => picked.has(c.candidateKey)) : visible;
               printQualificationCertificates(target);
@@ -4063,6 +4310,7 @@ async function pageQualificationCert() {
 
     const selectAllCb = h('input', {
       type: 'checkbox',
+      style: { width: '17px', height: '17px', minWidth: '17px', accentColor: '#E8A317', cursor: 'pointer' },
       checked: visible.length > 0 && visible.every(c => picked.has(c.candidateKey)),
       onchange: e => {
         visible.forEach(c => {
@@ -4074,9 +4322,10 @@ async function pageQualificationCert() {
     });
 
     const tbody = h('tbody', null, visible.map((c, idx) =>
-      h('tr', { class: c.filled ? 'sc-saved-row' : '' },
+      h('tr', { class: c.filled ? 'qc-done-row' : '' },
         h('td', null, h('input', {
           type: 'checkbox',
+          style: { width: '17px', height: '17px', minWidth: '17px', accentColor: '#1F6B4A', cursor: 'pointer' },
           checked: picked.has(c.candidateKey),
           onchange: e => {
             if (e.target.checked) picked.add(c.candidateKey);
@@ -4085,35 +4334,37 @@ async function pageQualificationCert() {
           }
         })),
         h('td', { style: { fontWeight: '700', color: '#64748B' } }, idx + 1),
-        h('td', null, h('span', { class: 'sc-chest-badge' }, c.chestNo || '-')),
+        h('td', null, h('span', { class: 'qc-chest' }, c.chestNo || '-')),
         h('td', { class: 'left' },
-          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } },
+          h('div', { class: 'qc-name-cell' },
             h('div', null,
-              h('div', { class: 'sc-stu-name' }, c.name),
-              h('div', { class: 'sc-stu-sub' }, 'Father: ' + (c.father || '-'))
+              h('div', { class: 'qc-stu-name' }, c.name),
+              h('div', { class: 'qc-stu-sub' }, 'Father: ' + (c.father || '-'))
             ),
             h('button', {
               type: 'button',
-              class: 'sc-act-btn' + (c.filled ? ' upd' : ''),
+              class: 'qc-fill-btn' + (c.filled ? ' edit' : ''),
               onclick: () => openEditModal(c)
             }, c.filled ? '✏️ Edit' : '➕ Fill Form')
           )
         ),
-        h('td', null, h('span', { class: 'sc-pill' }, (c.group || '-') + ' ' + (c.gender || ''))),
-        h('td', { class: 'left' }, h('span', { class: 'sc-ev-tag' }, c.eventText || '-')),
-        h('td', null, h('span', { class: 'sc-pill' }, c.studentCode || 'Pending')),
+        h('td', null, h('span', { class: 'qc-div-pill' }, (c.group || '-') + ' ' + (c.gender || ''))),
+        h('td', { class: 'left' }, h('span', { class: 'qc-ev-pill' }, c.eventText || '-')),
+        h('td', null, h('span', { class: 'qc-code-pill' + (c.studentCode ? '' : ' miss') }, c.studentCode || 'Pending')),
         h('td', { class: 'left' },
-          h('div', { style: { fontWeight: '600' } }, c.schoolName || '-'),
-          h('div', { class: 'sc-stu-sub' }, c.zoneLabel || '')
+          h('div', { class: 'qc-sch-box' },
+            h('div', { class: 'qc-sch-name' }, c.schoolName || '-'),
+            h('div', { class: 'qc-zone-sub' }, c.zoneLabel || '')
+          )
         ),
         h('td', null, c.filled
-          ? h('span', { class: 'sc-status ok' }, 'Ready')
-          : h('span', { class: 'sc-status pend' }, 'Pending')
+          ? h('span', { class: 'qc-badge ready' }, '✓ Ready')
+          : h('span', { class: 'qc-badge pend' }, '⏳ Pending')
         ),
         h('td', null,
           h('button', {
             type: 'button',
-            class: 'btn small' + (c.filled ? '' : ' ghost'),
+            class: 'qc-print-btn',
             disabled: !c.filled,
             title: c.filled ? 'Print / Save PDF (A4 Portrait)' : 'আগে Fill Form পূরণ করুন',
             onclick: () => printQualificationCertificates([c])
@@ -4123,9 +4374,9 @@ async function pageQualificationCert() {
     ));
 
     tableArea.replaceChildren(
-      h('div', { class: 'sc-table-card' },
-        h('div', { class: 'sc-table-scroll' },
-          h('table', { class: 'sc-table' },
+      h('div', { class: 'qc-card-wrap' },
+        h('div', { class: 'qc-scroll' },
+          h('table', { class: 'qc-tbl' },
             h('thead', null, h('tr', null,
               h('th', null, selectAllCb),
               h('th', null, '#'),
