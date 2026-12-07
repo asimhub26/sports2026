@@ -447,6 +447,7 @@ const INFLIGHT_CALLS = new Map();
 
 Object.assign(CACHE_TTL_MS, {
   apiGetSchoolCircleCandidates: FAST_CACHE_MS,
+ apiGetQualificationCandidates: FAST_CACHE_MS,
   apiGetCwsnInit: FAST_CACHE_MS,
   apiGetCwsnResultForm: FAST_CACHE_MS,
   apiGetCwsnResults: FAST_CACHE_MS,
@@ -459,7 +460,7 @@ Object.assign(CACHE_TTL_MS, {
   apiGetStateResults: FAST_CACHE_MS
 });
 
-['apiSaveStudentCodes', 'apiSaveCwsnStudent', 'apiDeleteCwsnStudent', 'apiSaveCwsnResults', 'apiSaveResults', 'apiZoneResultFinalSubmit']
+['apiSaveStudentCodes', 'apiSaveCwsnStudent', 'apiDeleteCwsnStudent', 'apiSaveCwsnResults', 'apiSaveResults', 'apiZoneResultFinalSubmit', 'apiSaveQualificationDetail']
   .forEach(m => MUTATION_APIS.add(m));
 
 function clearClientCache() {
@@ -3648,6 +3649,508 @@ async function pageStudentCode() {
   candidates = d.candidates || [];
   renderAll();
 }
+ /* ====================== Qualification Certificate (Subdivision Qualifiers) ====================== */
+async function pageQualificationCert() {
+  if (!document.getElementById('noto-bengali-font')) {
+    const lk = document.createElement('link');
+    lk.id = 'noto-bengali-font';
+    lk.rel = 'stylesheet';
+    lk.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;600;700&display=swap';
+    document.head.appendChild(lk);
+  }
+  if (!document.getElementById('qc-ui-css')) {
+    const st = document.createElement('style');
+    st.id = 'qc-ui-css';
+    st.textContent = `
+      .qc-modal-bg {
+        position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+        z-index: 99990; display: flex; align-items: center; justify-content: center; padding: 14px;
+      }
+      .qc-modal {
+        background: #fff; border-radius: 16px; width: 100%; max-width: 780px;
+        max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      }
+      .qc-modal-head {
+        background: linear-gradient(135deg, #0F3D2B, #1F6B4A); color: #fff;
+        padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;
+      }
+      .qc-modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+      .qc-sec-box {
+        background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 13px 15px;
+      }
+      .qc-sec-box.edit { background: #F0FDF4; border-color: #BBF7D0; }
+      .qc-sec-title { font-size: 13px; font-weight: 800; color: #0F3D2B; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.4px; }
+      .qc-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .qc-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      @media (max-width: 640px) {
+        .qc-grid-3, .qc-grid-2 { grid-template-columns: 1fr; }
+      }
+      .qc-fld { display: flex; flex-direction: column; gap: 4px; }
+      .qc-lbl { font-size: 12px; font-weight: 700; color: #334155; }
+      .qc-req { color: #DC2626; font-weight: 900; margin-left: 2px; }
+      .qc-inp {
+        width: 100%; height: 38px; padding: 0 10px; border: 1.5px solid #CBD5E1;
+        border-radius: 8px; font-size: 13.5px; font-weight: 600; color: #0F172A; background: #fff;
+      }
+      .qc-inp:disabled { background: #E2E8F0; color: #334155; border-color: #CBD5E1; cursor: not-allowed; }
+      .qc-inp:focus { border-color: #1F6B4A; outline: none; box-shadow: 0 0 0 3px rgba(31, 107, 74, 0.15); }
+      .qc-modal-foot {
+        padding: 12px 20px; background: #F8FAFC; border-top: 1px solid #E2E8F0;
+        display: flex; justify-content: flex-end; gap: 10px;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  const root = h('div');
+  const heroBox = h('div');
+  const filterBar = h('div');
+  const tableArea = h('div');
+  root.append(heroBox, filterBar, tableArea);
+  setMain(root, 'Qualification Certificate');
+
+  let candidates = [];
+  let pageTitle = '';
+  let filterMode = 'ALL'; // ALL | PENDING | SAVED
+  let searchQ = '';
+  let zoneFilt = '';
+  const picked = new Set();
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function buildCertificatePageHtml(c) {
+    const addrText =
+      'VILL- ' + escHtml(c.vill) + ', &nbsp;PO- ' + escHtml(c.po) + ', &nbsp;PS- ' + escHtml(c.ps) + '<br>' +
+      'DIST- ' + escHtml(c.dist) + ', &nbsp;PIN- ' + escHtml(c.pin) + ', &nbsp;Ph- ' + escHtml(c.ph);
+    const disText = c.isCwsn ? escHtml(c.disabilityType) : 'প্রযোজ্য নয় (N/A)';
+    const dobText = typeof fmtDateDisplay === 'function' ? fmtDateDisplay(c.dob) : (c.dob || '');
+
+    return (
+      '<div class="qc-a4-page">' +
+        '<div class="qc-top-head">' +
+          '<div class="qc-h1">প্রাথমিক বিদ্যালয় ক্রীড়া প্রতিযোগিতা, ২০২৬</div>' +
+          '<div class="qc-h2">যোগ্যতার শংসাপত্র</div>' +
+          '<div class="qc-h3"><span class="qc-en-bold">HOOGHLY</span> জেলা প্রাথমিক বিদ্যালয় সংসদ বা কলকাতা পৌর নিগম বা দার্জিলিং জেলা স্কুল বোর্ড</div>' +
+        '</div>' +
+
+        '<div class="qc-sub-row">' +
+          '<div class="qc-ev-box">' +
+            '<div><span class="qc-bn-b">বিষয়ঃ</span> &nbsp;<span class="qc-en-val">' + escHtml(c.eventText) + '</span></div>' +
+            '<div style="margin-top:5px;"><span class="qc-bn-b">বিভাগঃ</span> &nbsp;<span class="qc-en-val">' + escHtml(c.group + ' ' + c.gender) + '</span></div>' +
+          '</div>' +
+          '<div class="qc-photo-box">' +
+            'প্রতিযোগী/<br>প্রতিযোগিনীর<br>স্বাক্ষরসহ ছবির<br>প্রত্যয়িত<br>প্রতিলিপি' +
+          '</div>' +
+        '</div>' +
+
+        '<table class="qc-form-tbl">' +
+          '<tr><td class="c-sl">১.</td><td class="c-lbl">প্রতিযোগী/প্রতিযোগিনীর নাম</td><td class="c-sep">ঃ</td><td class="c-val qc-en-big">' + escHtml(c.name) + '</td></tr>' +
+          '<tr><td class="c-sl">২.</td><td class="c-lbl">পিতার নাম</td><td class="c-sep">ঃ</td><td class="c-val qc-en-val">' + escHtml(c.father) + '</td></tr>' +
+          '<tr><td class="c-sl">৩.</td><td class="c-lbl">ঠিকানা<br><span class="c-sub">(মোবাইল নং ও পিন সহ)</span></td><td class="c-sep">ঃ</td><td class="c-val qc-en-addr">' + addrText + '</td></tr>' +
+          '<tr><td class="c-sl">৪.</td><td class="c-lbl">বিদ্যালয়ের নাম</td><td class="c-sep">ঃ</td><td class="c-val qc-en-val">' + escHtml(c.schoolName) + '</td></tr>' +
+          '<tr><td class="c-sl">৫.</td><td class="c-lbl">চক্রের (<span class="qc-en-sm">Circle</span>) নাম</td><td class="c-sep">ঃ</td><td class="c-val qc-en-val">' + escHtml(c.circleName || 'KHANAKUL WEST CIRCLE') + '</td></tr>' +
+          '<tr><td class="c-sl">৬.</td><td class="c-lbl">জন্ম তারিখ</td><td class="c-sep">ঃ</td><td class="c-val qc-en-val">' + escHtml(dobText) + '</td></tr>' +
+          '<tr><td class="c-sl">৭.</td><td class="c-lbl">পাঠরত শ্রেণি</td><td class="c-sep">ঃ</td><td class="c-val qc-en-val">' + escHtml(c.cls) + '</td></tr>' +
+          '<tr><td class="c-sl">৮.</td><td class="c-lbl">প্রতিযোগী বিশেষ চাহিদা সম্পন্ন হলে প্রতিবন্ধকতার ধরন</td><td class="c-sep">ঃ</td><td class="c-val">' + disText + '</td></tr>' +
+          '<tr><td class="c-sl">৯.</td><td class="c-lbl">বাংলার শিক্ষা পোর্টালের <span class="qc-en-sm">Student Code</span></td><td class="c-sep">ঃ</td><td class="c-val qc-en-val">' + escHtml(c.studentCode || 'N/A') + '</td></tr>' +
+          '<tr><td class="c-sl">১০.</td><td class="c-lbl">পায়ের পাতার মাপ</td><td class="c-sep">ঃ</td><td class="c-val qc-en-val">' + escHtml(c.footMeasure) + ' cm</td></tr>' +
+          '<tr><td class="c-sl">১১.</td><td class="c-lbl">কোমরের মাপ</td><td class="c-sep">ঃ</td><td class="c-val qc-en-val">' + escHtml(c.waistMeasure) + ' cm</td></tr>' +
+          '<tr><td class="c-sl">১২.</td><td class="c-lbl">প্রতিযোগী/প্রতিযোগিনীর স্বাক্ষর</td><td class="c-sep">ঃ</td><td class="c-val"><div class="qc-sign-line"></div></td></tr>' +
+        '</table>' +
+
+        '<div class="qc-signs-wrap">' +
+          '<div class="qc-sign-left">' +
+            '<div class="qc-sign-hdr">(স্বাক্ষর)<br>প্রধান শিক্ষক/শিক্ষিকা</div>' +
+            '<div class="qc-sign-sub">অবৈতনিক প্রাথমিক/নিম্ন বুনিয়াদি বিদ্যালয়/মাদ্রাসা / শিশু শিক্ষা কেন্দ্র</div>' +
+          '</div>' +
+          '<div class="qc-sign-right">' +
+            '<div class="qc-sign-hdr">(প্রতি স্বাক্ষর)<br>সভাপতি, জেলা প্রাথমিক বিদ্যালয় সংসদ/মুখ্য প্রবন্ধক (শিক্ষা), কলকাতা পৌর নিগম / শিক্ষা সচিব, গোর্খাল্যান্ড টেরিটোরিয়াল অ্যাডমিনিস্ট্রেশন (জি.টি.এ.)</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="qc-footer-note">' +
+          'বিঃ দ্রঃ - যোগ্যতার শংসাপত্র ও জন্ম সংক্রান্ত শংসাপত্রের দু\'টি করে প্রতিলিপি মূল প্রবেশপত্রের (<span class="qc-en-sm">entry sheet</span>) সঙ্গে দিতে হবে।' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function printQualificationCertificates(list) {
+    const ready = list.filter(c => c.filled);
+    if (!ready.length) {
+      return toast('প্রিন্ট/PDF করার আগে ক্যান্ডিডেটের Edit বাটনে ক্লিক করে ঠিকানা ও মাপ সেভ করুন।', 'error');
+    }
+    if (ready.length < list.length) {
+      toast((list.length - ready.length) + ' জনের ফর্ম অসম্পূর্ণ থাকায় শুধুমাত্র সেভ করা ' + ready.length + ' জনের সার্টিফিকেট তৈরি হচ্ছে।');
+    }
+
+    const pagesHtml = ready.map(buildCertificatePageHtml).join('');
+    const css =
+      '@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;600;700&display=swap");' +
+      '@page { size: A4 portrait; margin: 10mm 12mm; }' +
+      '* { box-sizing: border-box; }' +
+      'body { margin: 0; background: #fff; color: #000; font-family: "Noto Serif Bengali", "SolaimanLipi", "Kalpurush", Georgia, serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      '.qc-a4-page { width: 186mm; min-height: 274mm; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; padding: 2mm 0; }' +
+      '.qc-a4-page:last-child { page-break-after: auto; }' +
+      '.qc-top-head { text-align: center; border-bottom: 1.5px solid #000; padding-bottom: 6px; }' +
+      '.qc-h1 { font-size: 16.5pt; font-weight: 700; line-height: 1.3; }' +
+      '.qc-h2 { font-size: 14.5pt; font-weight: 700; text-decoration: underline; margin: 2px 0; }' +
+      '.qc-h3 { font-size: 11.5pt; font-weight: 600; margin-top: 2px; }' +
+      '.qc-en-bold { font-family: "Times New Roman", Georgia, serif; font-weight: 700; font-size: 12pt; }' +
+      '.qc-en-sm { font-family: "Times New Roman", Georgia, serif; font-size: 10.5pt; }' +
+      '.qc-sub-row { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 8px; gap: 12px; }' +
+      '.qc-ev-box { flex: 1; border: 1px solid #000; padding: 8px 12px; font-size: 11.5pt; }' +
+      '.qc-bn-b { font-weight: 700; }' +
+      '.qc-en-val { font-family: "Times New Roman", Georgia, serif; font-weight: 700; font-size: 11.5pt; }' +
+      '.qc-en-big { font-family: "Times New Roman", Georgia, serif; font-weight: 700; font-size: 12.5pt; }' +
+      '.qc-en-addr { font-family: "Times New Roman", Georgia, serif; font-weight: 600; font-size: 10.8pt; line-height: 1.45; }' +
+      '.qc-photo-box { width: 35mm; height: 42mm; border: 1.2px solid #000; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 9pt; line-height: 1.35; padding: 4px; flex: none; }' +
+      '.qc-form-tbl { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11pt; }' +
+      '.qc-form-tbl td { padding: 5.5px 4px; vertical-align: top; border-bottom: 1px dotted #666; }' +
+      '.qc-form-tbl tr:last-child td { border-bottom: none; }' +
+      '.c-sl { width: 24px; font-weight: 700; }' +
+      '.c-lbl { width: 46%; font-weight: 600; line-height: 1.35; }' +
+      '.c-sub { font-size: 9.5pt; font-weight: 400; }' +
+      '.c-sep { width: 14px; font-weight: 700; text-align: center; }' +
+      '.c-val { width: auto; }' +
+      '.qc-sign-line { border-bottom: 1px solid #000; width: 180px; height: 18px; margin-top: 4px; }' +
+      '.qc-signs-wrap { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-top: 26px; font-size: 9.8pt; line-height: 1.38; }' +
+      '.qc-sign-left { width: 45%; text-align: center; }' +
+      '.qc-sign-right { width: 48%; text-align: center; }' +
+      '.qc-sign-hdr { font-weight: 700; border-top: 1px solid #000; padding-top: 4px; }' +
+      '.qc-sign-sub { font-size: 9pt; margin-top: 2px; }' +
+      '.qc-footer-note { border-top: 1px solid #000; padding-top: 5px; margin-top: 10px; font-size: 9.8pt; font-weight: 600; text-align: center; }';
+
+    const w = window.open('', '_blank');
+    w.document.open();
+    w.document.write(
+      '<!doctype html><html><head><meta charset="utf-8"><title>Qualification Certificate 2026</title>' +
+      '<style>' + css + '</style></head><body>' + pagesHtml + '</body></html>'
+    );
+    w.document.close();
+    w.focus();
+    setTimeout(() => { w.print(); }, 650);
+  }
+
+  function openEditModal(c) {
+    const disInp = (val) => h('input', { class: 'qc-inp', value: val || '', disabled: true });
+    const reqLbl = (txt) => h('label', { class: 'qc-lbl' }, txt, h('span', { class: 'qc-req' }, '*'));
+
+    const villInp = h('input', { class: 'qc-inp', value: c.vill || '', placeholder: 'Enter Village' });
+    const poInp = h('input', { class: 'qc-inp', value: c.po || '', placeholder: 'Enter Post Office' });
+    const psInp = h('input', { class: 'qc-inp', value: c.ps || '', placeholder: 'Enter Police Station' });
+    const distInp = h('input', { class: 'qc-inp', value: c.dist || 'HOOGHLY', placeholder: 'Enter District' });
+    const pinInp = h('input', {
+      class: 'qc-inp', value: c.pin || '', placeholder: '6-digit PIN', maxlength: 6, inputmode: 'numeric',
+      oninput: e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); }
+    });
+    const phInp = h('input', {
+      class: 'qc-inp', value: c.ph || '', placeholder: '10-digit Mobile No', maxlength: 10, inputmode: 'numeric',
+      oninput: e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); }
+    });
+
+    const cwsnChk = h('input', {
+      type: 'checkbox',
+      checked: !!c.isCwsn,
+      style: { width: '18px', height: '18px', minWidth: '18px', accentColor: '#0F3D2B', cursor: 'pointer' }
+    });
+    const disTypeInp = h('input', {
+      class: 'qc-inp',
+      value: c.disabilityType || '',
+      placeholder: 'Enter Type of Disability (e.g. Visual / Hearing / Locomotor)'
+    });
+    const disWrap = h('div', { class: 'qc-fld', hidden: !c.isCwsn, style: { marginTop: '8px' } },
+      reqLbl('Type of Disability'),
+      disTypeInp
+    );
+    cwsnChk.addEventListener('change', () => {
+      disWrap.hidden = !cwsnChk.checked;
+      if (cwsnChk.checked) disTypeInp.focus();
+    });
+
+    const footInp = h('input', {
+      class: 'qc-inp', value: c.footMeasure || '', placeholder: 'e.g. 17', inputmode: 'decimal',
+      oninput: e => { e.target.value = e.target.value.replace(/[^0-9.]/g, ''); }
+    });
+    const waistInp = h('input', {
+      class: 'qc-inp', value: c.waistMeasure || '', placeholder: 'e.g. 28', inputmode: 'decimal',
+      oninput: e => { e.target.value = e.target.value.replace(/[^0-9.]/g, ''); }
+    });
+
+    const closeModal = () => bg.remove();
+
+    async function onSave() {
+      if (!villInp.value.trim()) { villInp.focus(); return toast('Village অবশ্যই লিখতে হবে।', 'error'); }
+      if (!poInp.value.trim()) { poInp.focus(); return toast('Post Office (PO) অবশ্যই লিখতে হবে।', 'error'); }
+      if (!psInp.value.trim()) { psInp.focus(); return toast('Police Station (PS) অবশ্যই লিখতে হবে।', 'error'); }
+      if (!distInp.value.trim()) { distInp.focus(); return toast('District অবশ্যই লিখতে হবে।', 'error'); }
+      if (!/^\d{6}$/.test(pinInp.value.trim())) { pinInp.focus(); return toast('সঠিক ৬-সংখ্যার PIN কোড দিন।', 'error'); }
+      if (!/^\d{10}$/.test(phInp.value.trim())) { phInp.focus(); return toast('সঠিক ১০-সংখ্যার মোবাইল নম্বর দিন।', 'error'); }
+      if (cwsnChk.checked && !disTypeInp.value.trim()) { disTypeInp.focus(); return toast('Type of Disability অবশ্যই লিখতে হবে।', 'error'); }
+      if (!footInp.value.trim()) { footInp.focus(); return toast('Foot measure (cm) অবশ্যই লিখতে হবে।', 'error'); }
+      if (!waistInp.value.trim()) { waistInp.focus(); return toast('Waist measure (cm) অবশ্যই লিখতে হবে।', 'error'); }
+
+      const r = await busyTry(() => call('apiSaveQualificationDetail', {
+        candidateKey: c.candidateKey,
+        chestNo: c.chestNo,
+        name: c.name,
+        father: c.father,
+        schoolNo: c.schoolNo,
+        schoolName: c.schoolName,
+        zone: c.zone,
+        vill: villInp.value.trim(),
+        po: poInp.value.trim(),
+        ps: psInp.value.trim(),
+        dist: distInp.value.trim(),
+        pin: pinInp.value.trim(),
+        ph: phInp.value.trim(),
+        isCwsn: cwsnChk.checked,
+        disabilityType: cwsnChk.checked ? disTypeInp.value.trim() : '',
+        footMeasure: footInp.value.trim(),
+        waistMeasure: waistInp.value.trim()
+      }));
+      if (!r.ok) return toast(r.error.message, 'error');
+
+      Object.assign(c, r.data);
+      picked.add(c.candidateKey);
+      closeModal();
+      renderAll();
+      toast('✅ ' + c.name + '-এর Qualification Certificate তথ্য সেভ হয়েছে।', 'ok');
+    }
+
+    const bg = h('div', { class: 'qc-modal-bg', onclick: e => { if (e.target === bg) closeModal(); } },
+      h('div', { class: 'qc-modal' },
+        h('div', { class: 'qc-modal-head' },
+          h('div', { style: { fontWeight: '800', fontSize: '16px' } }, '📝 Qualification Certificate Form — ' + c.name),
+          h('button', {
+            type: 'button', class: 'btn small ghost',
+            style: { background: '#fff', color: '#0F172A' },
+            onclick: closeModal
+          }, '✕')
+        ),
+        h('div', { class: 'qc-modal-body' },
+          h('div', { class: 'qc-sec-box' },
+            h('div', { class: 'qc-sec-title' }, 'Database Information (Read Only)'),
+            h('div', { class: 'qc-grid-2' },
+              h('div', { class: 'qc-fld' }, h('label', { class: 'qc-lbl' }, 'বিষয় (Event)'), disInp(c.eventText)),
+              h('div', { class: 'qc-fld' }, h('label', { class: 'qc-lbl' }, 'বিভাগ (Group & Gender)'), disInp(c.group + ' ' + c.gender)),
+              h('div', { class: 'qc-fld' }, h('label', { class: 'qc-lbl' }, 'প্রতিযোগীর নাম (Candidate Name)'), disInp(c.name)),
+              h('div', { class: 'qc-fld' }, h('label', { class: 'qc-lbl' }, "পিতার নাম (Guardian's Name)"), disInp(c.father)),
+              h('div', { class: 'qc-fld' }, h('label', { class: 'qc-lbl' }, 'বিদ্যালয়ের নাম (School Name)'), disInp(c.schoolName)),
+              h('div', { class: 'qc-fld' }, h('label', { class: 'qc-lbl' }, 'চক্রের নাম (Circle)'), disInp(c.circleName || 'KHANAKUL WEST CIRCLE')),
+              h('div', { class: 'qc-fld' }, h('label', { class: 'qc-lbl' }, 'জন্ম তারিখ (DOB)'), disInp(typeof fmtDateDisplay === 'function' ? fmtDateDisplay(c.dob) : c.dob)),
+              h('div', { class: 'qc-fld' }, h('label', { class: 'qc-lbl' }, 'পাঠরত শ্রেণি (Class)'), disInp(c.cls)),
+              h('div', { class: 'qc-fld' }, h('label', { class: 'qc-lbl' }, 'Student Code (14 Digit BSP ID)'), disInp(c.studentCode || 'Not Entered Yet'))
+            )
+          ),
+          h('div', { class: 'qc-sec-box edit' },
+            h('div', { class: 'qc-sec-title' }, 'Required Additional Details (All Fields Mandatory *)'),
+            h('div', { class: 'qc-grid-3' },
+              h('div', { class: 'qc-fld' }, reqLbl('VILL'), villInp),
+              h('div', { class: 'qc-fld' }, reqLbl('PO'), poInp),
+              h('div', { class: 'qc-fld' }, reqLbl('PS'), psInp),
+              h('div', { class: 'qc-fld' }, reqLbl('DIST'), distInp),
+              h('div', { class: 'qc-fld' }, reqLbl('PIN (6 Digits)'), pinInp),
+              h('div', { class: 'qc-fld' }, reqLbl('Ph / Mobile (10 Digits)'), phInp)
+            ),
+            h('div', { style: { marginTop: '12px', paddingTop: '10px', borderTop: '1px dashed #86EFAC' } },
+              h('label', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: '700', color: '#0F3D2B', cursor: 'pointer' } },
+                cwsnChk,
+                'If CWSN (প্রতিযোগী বিশেষ চাহিদা সম্পন্ন হলে টিক দিন)'
+              ),
+              disWrap
+            ),
+            h('div', { class: 'qc-grid-2', style: { marginTop: '12px' } },
+              h('div', { class: 'qc-fld' }, reqLbl('Foot measure (in cm)'), footInp),
+              h('div', { class: 'qc-fld' }, reqLbl('Waist measure (in cm)'), waistInp)
+            )
+          )
+        ),
+        h('div', { class: 'qc-modal-foot' },
+          h('button', { type: 'button', class: 'btn ghost', onclick: closeModal }, 'Cancel'),
+          h('button', { type: 'button', class: 'btn', onclick: onSave }, '💾 Save Details')
+        )
+      )
+    );
+    document.body.appendChild(bg);
+    villInp.focus();
+  }
+
+  function renderAll() {
+    const total = candidates.length;
+    const savedCnt = candidates.filter(c => c.filled).length;
+    const pendCnt = total - savedCnt;
+
+    heroBox.replaceChildren(
+      h('div', { class: 'sc-hero' },
+        h('div', null,
+          h('div', { class: 'sc-hero-title' }, pageTitle || 'Qualification Certificate (Subdivision Qualifiers)'),
+          h('div', { class: 'sc-hero-sub' }, 'Circle Level 1st Place Holders • Fill Address & Measurements to Generate A4 Portrait Certificate')
+        ),
+        h('div', { class: 'sc-stats' },
+          h('span', { class: 'sc-stat-pill' }, 'Total: ' + total),
+          h('span', { class: 'sc-stat-pill ok' }, 'Completed: ' + savedCnt),
+          h('span', { class: 'sc-stat-pill pend' }, 'Pending: ' + pendCnt)
+        )
+      )
+    );
+
+    const zones = [...new Set(candidates.map(c => c.zoneLabel).filter(Boolean))].sort();
+    const visible = candidates.filter(c => {
+      if (filterMode === 'SAVED' && !c.filled) return false;
+      if (filterMode === 'PENDING' && c.filled) return false;
+      if (zoneFilt && c.zoneLabel !== zoneFilt) return false;
+      if (searchQ) {
+        const hay = [c.name, c.father, c.schoolName, c.zoneLabel, c.chestNo, c.studentCode, c.eventText].join(' ').toLowerCase();
+        if (!hay.includes(searchQ.toLowerCase())) return false;
+      }
+      return true;
+    });
+
+    filterBar.replaceChildren(
+      h('div', { class: 'sc-bar' },
+        h('div', { class: 'sc-bar-group' },
+          h('input', {
+            class: 'sc-search-inp',
+            placeholder: 'Search name, chest no, school...',
+            value: searchQ,
+            oninput: e => { searchQ = e.target.value; renderAll(); }
+          }),
+          zones.length > 1 ? select([['', 'All Zones']].concat(zones.map(z => [z, z])), zoneFilt, v => { zoneFilt = v; renderAll(); }) : null,
+          h('button', {
+            type: 'button',
+            class: 'sc-tab' + (filterMode === 'ALL' ? ' active' : ''),
+            onclick: () => { filterMode = 'ALL'; renderAll(); }
+          }, 'All (' + total + ')'),
+          h('button', {
+            type: 'button',
+            class: 'sc-tab' + (filterMode === 'PENDING' ? ' active' : ''),
+            onclick: () => { filterMode = 'PENDING'; renderAll(); }
+          }, 'Pending (' + pendCnt + ')'),
+          h('button', {
+            type: 'button',
+            class: 'sc-tab' + (filterMode === 'SAVED' ? ' active' : ''),
+            onclick: () => { filterMode = 'SAVED'; renderAll(); }
+          }, 'Completed (' + savedCnt + ')')
+        ),
+        h('div', { class: 'sc-bar-group' },
+          h('button', {
+            type: 'button',
+            class: 'btn',
+            style: { background: '#0F3D2B', borderColor: '#0F3D2B', color: '#fff' },
+            onclick: () => {
+              const target = picked.size ? visible.filter(c => picked.has(c.candidateKey)) : visible;
+              printQualificationCertificates(target);
+            }
+          }, picked.size ? '🖨️ Print / PDF Selected (' + picked.size + ')' : '🖨️ Print / PDF All Completed')
+        )
+      )
+    );
+
+    if (!visible.length) {
+      tableArea.replaceChildren(
+        emptyNote(total === 0
+          ? 'Subdivision List-এ এখনো কোনো ক্যান্ডিডেট নেই (Circle Result এন্ট্রি হলে এখানে অটোমেটিক চলে আসবে)।'
+          : 'এই ফিল্টারে কোনো ক্যান্ডিডেট পাওয়া যায়নি।')
+      );
+      return;
+    }
+
+    const selectAllCb = h('input', {
+      type: 'checkbox',
+      checked: visible.length > 0 && visible.every(c => picked.has(c.candidateKey)),
+      onchange: e => {
+        visible.forEach(c => {
+          if (e.target.checked) picked.add(c.candidateKey);
+          else picked.delete(c.candidateKey);
+        });
+        renderAll();
+      }
+    });
+
+    const tbody = h('tbody', null, visible.map((c, idx) =>
+      h('tr', { class: c.filled ? 'sc-saved-row' : '' },
+        h('td', null, h('input', {
+          type: 'checkbox',
+          checked: picked.has(c.candidateKey),
+          onchange: e => {
+            if (e.target.checked) picked.add(c.candidateKey);
+            else picked.delete(c.candidateKey);
+            renderAll();
+          }
+        })),
+        h('td', { style: { fontWeight: '700', color: '#64748B' } }, idx + 1),
+        h('td', null, h('span', { class: 'sc-chest-badge' }, c.chestNo || '-')),
+        h('td', { class: 'left' },
+          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' } },
+            h('div', null,
+              h('div', { class: 'sc-stu-name' }, c.name),
+              h('div', { class: 'sc-stu-sub' }, 'Father: ' + (c.father || '-'))
+            ),
+            h('button', {
+              type: 'button',
+              class: 'sc-act-btn' + (c.filled ? ' upd' : ''),
+              onclick: () => openEditModal(c)
+            }, c.filled ? '✏️ Edit' : '➕ Fill Form')
+          )
+        ),
+        h('td', null, h('span', { class: 'sc-pill' }, (c.group || '-') + ' ' + (c.gender || ''))),
+        h('td', { class: 'left' }, h('span', { class: 'sc-ev-tag' }, c.eventText || '-')),
+        h('td', null, h('span', { class: 'sc-pill' }, c.studentCode || 'Pending')),
+        h('td', { class: 'left' },
+          h('div', { style: { fontWeight: '600' } }, c.schoolName || '-'),
+          h('div', { class: 'sc-stu-sub' }, c.zoneLabel || '')
+        ),
+        h('td', null, c.filled
+          ? h('span', { class: 'sc-status ok' }, 'Ready')
+          : h('span', { class: 'sc-status pend' }, 'Pending')
+        ),
+        h('td', null,
+          h('button', {
+            type: 'button',
+            class: 'btn small' + (c.filled ? '' : ' ghost'),
+            disabled: !c.filled,
+            title: c.filled ? 'Print / Save PDF (A4 Portrait)' : 'আগে Fill Form পূরণ করুন',
+            onclick: () => printQualificationCertificates([c])
+          }, '🖨️ Print / PDF')
+        )
+      )
+    ));
+
+    tableArea.replaceChildren(
+      h('div', { class: 'sc-table-card' },
+        h('div', { class: 'sc-table-scroll' },
+          h('table', { class: 'sc-table' },
+            h('thead', null, h('tr', null,
+              h('th', null, selectAllCb),
+              h('th', null, '#'),
+              h('th', null, 'Subdiv Chest'),
+              h('th', { class: 'left' }, 'Candidate Name & Form'),
+              h('th', null, 'Division'),
+              h('th', { class: 'left' }, 'Event'),
+              h('th', null, 'Student Code'),
+              h('th', { class: 'left' }, 'School & Zone'),
+              h('th', null, 'Status'),
+              h('th', null, 'Certificate')
+            )),
+            tbody
+          )
+        )
+      )
+    );
+  }
+
+  const d = await busy(() => call('apiGetQualificationCandidates'));
+  if (!d) return;
+  pageTitle = d.title || '';
+  candidates = d.candidates || [];
+  renderAll();
+}
 /** Circle List: Zone-List style deduplicated view (Event 1, Event 2, Student Code) + Circle Chest Freeze button. */
 async function pageCircleList() {
   const wide = isWide();
@@ -6707,6 +7210,7 @@ async function pageUpdate() {
 const PAGES = {
   'dashboard': pageDashboard, 'archive': pageArchive, 'list.create': pageCreateList, 'list.zone': pageZoneList,
   'student.code': pageStudentCode,
+ 'qual.cert': pageQualificationCert,
   'cwsn.create': pageCwsnCreate,
   'cwsn.list': pageCwsnList,
   'cwsn.result': pageCwsnResult,
