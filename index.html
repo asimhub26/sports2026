@@ -2423,10 +2423,10 @@ async function pageCwsnCreate() {
   const bspInp = h('input', { class: 'cwsn-inp', placeholder: 'Enter BSP ID (e.g. 14-digit ID)', maxlength: 20 });
 
   function updateGroupBox() {
-    const c = String(clsSel.value || '').trim().toUpperCase();
-    if (c === 'CLASS PP' || c === 'CLASS I' || c === 'CLASS II') {
+    const g = cwsnComputeGroup(clsSel.value);
+    if (g === 'D') {
       grpDisplay.replaceChildren(h('span', null, 'GROUP D'), h('span', { style: { fontSize: '11.5px' } }, 'PP to Class II'));
-    } else if (c === 'CLASS III' || c === 'CLASS IV' || c === 'CLASS V') {
+    } else if (g === 'E') {
       grpDisplay.replaceChildren(h('span', null, 'GROUP E'), h('span', { style: { fontSize: '11.5px' } }, 'Class III to V'));
     } else {
       grpDisplay.replaceChildren(h('span', null, 'Select Class First'), h('span', { style: { fontSize: '11.5px' } }, 'Auto Group'));
@@ -2527,8 +2527,8 @@ async function pageCwsnCreate() {
   }
 
   function renderHero() {
-    const grpA = students.filter(s => s.group === 'A').length;
-    const grpB = students.filter(s => s.group === 'B').length;
+    const grpD = students.filter(s => s.group === 'D').length;
+    const grpE = students.filter(s => s.group === 'E').length;
     heroArea.replaceChildren(
       h('div', { class: 'cwsn-hero' },
         h('div', null,
@@ -2539,8 +2539,8 @@ async function pageCwsnCreate() {
         ),
         h('div', { class: 'cwsn-badges' },
           h('span', { class: 'cwsn-badge-pill' }, 'Total: ' + students.length),
-          h('span', { class: 'cwsn-badge-pill' }, 'Group A: ' + grpA),
-          h('span', { class: 'cwsn-badge-pill' }, 'Group B: ' + grpB)
+          h('span', { class: 'cwsn-badge-pill' }, 'Group D: ' + grpD),
+          h('span', { class: 'cwsn-badge-pill' }, 'Group E: ' + grpE)
         )
       )
     );
@@ -2650,11 +2650,7 @@ async function pageCwsnList() {
 
   const f = { q: '', group: '', gender: '', event: '', school: '' };
   const schools = [...new Set(students.map(s => s.schoolName).filter(Boolean))].sort();
-  const events = [...new Set([
-    ...(Array.isArray(d.events) ? d.events : []),
-    ...students.map(s => s.event1),
-    ...students.map(s => s.event2)
-  ].filter(Boolean))];
+  const events = ['50M RUN', 'CRICKET BALL THROWING'];
 
   const tbody = h('tbody');
   const countChip = h('span', { class: 'chip' }, 'Total: ' + students.length);
@@ -2703,17 +2699,17 @@ async function pageCwsnList() {
       placeholder: 'Search name, chest no, BSP ID or school...',
       oninput: e => { f.q = e.target.value; renderTable(); }
     }),
-    schools.length ? select([['', 'All Schools']].concat(schools.map(s => [s, s])), '', v => { f.school = v; renderTable(); }) : null,
-    select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B'], ['C', 'Group C']], '', v => { f.group = v; renderTable(); }),
+    schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(s => [s, s])), '', v => { f.school = v; renderTable(); }) : null,
+    select([['', 'All Groups'], ['D', 'Group D'], ['E', 'Group E']], '', v => { f.group = v; renderTable(); }),
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
     select([['', 'All Events']].concat(events.map(ev => [ev, ev])), '', v => { f.event = v; renderTable(); }),
-    countChip
+    countChip,
+    h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print List')
   );
 
   renderTable();
 
   root.append(
-    exportBar(() => ({ type: 'cwsn_list' })),
     filterBar,
     h('div', { class: 'tw' },
       h('table', { class: 't' },
@@ -2728,6 +2724,7 @@ async function pageCwsnList() {
     )
   );
 }
+
 /* 3. CWSN -> CWSN Result Create (Category-wise) */
 async function pageCwsnResultCreate() {
   const root = h('div', { class: 'cwsn-wrap' });
@@ -2741,13 +2738,13 @@ async function pageCwsnResultCreate() {
   const allowedSets = form.rows.map(r => new Set(String(r.options || '').split(',').map(x => x.trim()).filter(Boolean)));
   const inputs = [];
   const rowEls = [];
-  let selectedCat = 'A|BOYS';
+  let selectedCat = 'D|BOYS';
 
   const catList = [
-    { key: 'A|BOYS', label: 'Group A · BOYS' },
-    { key: 'A|GIRLS', label: 'Group A · GIRLS' },
-    { key: 'B|BOYS', label: 'Group B · BOYS' },
-    { key: 'B|GIRLS', label: 'Group B · GIRLS' }
+    { key: 'D|BOYS', label: 'Group D · BOYS' },
+    { key: 'D|GIRLS', label: 'Group D · GIRLS' },
+    { key: 'E|BOYS', label: 'Group E · BOYS' },
+    { key: 'E|GIRLS', label: 'Group E · GIRLS' }
   ];
 
   const tabsBox = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' } });
@@ -2858,7 +2855,7 @@ async function pageCwsnResultCreate() {
   renderTabs();
   renderRows();
   root.append(
-    h('div', { class: 'note ok' }, 'প্রতিটি ক্যাটাগরি (Group A/B · Boys/Girls) সিলেক্ট করে CWSN Chest No বসান এবং Save করুন।'),
+    h('div', { class: 'note ok' }, 'প্রতিটি ক্যাটাগরি (Group D/E · Boys/Girls) সিলেক্ট করে CWSN Chest No বসান এবং Save করুন।'),
     tabsBox,
     h('div', { class: 'tw' },
       h('table', { class: 't', style: { width: 'auto' } },
@@ -2922,7 +2919,7 @@ async function pageCwsnResult() {
 
   const filters = h('div', { class: 'toolbar' },
     h('input', { placeholder: 'Search name, chest no or school', oninput: e => { f.q = e.target.value; fill(); } }),
-    select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B']], '', v => { f.group = v; fill(); }),
+    select([['', 'All Groups'], ['D', 'Group D'], ['E', 'Group E']], '', v => { f.group = v; fill(); }),
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; fill(); }),
     select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; fill(); }),
     select([['', 'All Positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], '', v => { f.pos = v; fill(); }),
