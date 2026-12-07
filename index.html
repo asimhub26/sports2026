@@ -1636,11 +1636,11 @@ async function pageDashboard() {
 
 /* ====================== Create list (Checkbox Matrix) ====================== */
 const MATRIX_EVENTS = [
-  'SUTTLE RACE', '75M RUN', '100M RUN', '200M RUN',
+  'SHUTTLE RACE', '75M RUN', '100M RUN', '200M RUN',
   'LONG JUMP', 'HIGH JUMP', 'YOGA', 'GYMNASTICS'
 ];
 const GROUP_EVENTS = {
-  A: new Set(['SUTTLE RACE', '75M RUN', 'LONG JUMP', 'YOGA', 'GYMNASTICS']),
+  A: new Set(['SHUTTLE RACE', '75M RUN', 'LONG JUMP', 'YOGA', 'GYMNASTICS']),
   B: new Set(['100M RUN', '200M RUN', 'LONG JUMP', 'HIGH JUMP', 'YOGA', 'GYMNASTICS']),
   C: new Set(['100M RUN', '200M RUN', 'LONG JUMP', 'HIGH JUMP', 'YOGA', 'GYMNASTICS'])
 };
@@ -3890,7 +3890,7 @@ async function pageJudgement(arg) {
   const evSel = select([
     ['', 'All Events / Sheets'],
     ['RUNNING', 'All Running Events'],
-    ['SUTTLE RACE', 'SUTTLE RACE'],
+    ['SHUTTLE RACE', 'SHUTTLE RACE'],
     ['75M RUN', '75M RUN'],
     ['100M RUN', '100M RUN'],
     ['200M RUN', '200M RUN'],
