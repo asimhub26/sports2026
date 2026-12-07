@@ -4521,6 +4521,7 @@ async function pageCircleList() {
 }
 
 /** Subdivision / District / State Level List: Zone-List style deduplicated view (Event 1, Event 2, Student Code). */
+/** Subdivision / District / State Level List: Zone-List style deduplicated view (Event 1, Event 2, Student Code). */
 function pageHigherList(level, title) {
   return async function () {
     const f = { q: '', zone: '', group: '', gender: '', cls: '' };
@@ -4531,12 +4532,14 @@ function pageHigherList(level, title) {
     const d = await busy(() => call('apiGetHigherList', level));
     if (!d) return;
 
+    const getStdCode = r => r.studentCode || r.bspId || '–';
+
     const match = r => (!f.zone || r.zone === f.zone) && (!f.group || r.group === f.group) && (!f.gender || r.gender === f.gender) && (!f.cls || r.cls === f.cls) &&
-      (!f.q || [r.name, r.father, r.schoolName, r.zoneLabel, r.event1, r.event2, r.chestNo].join(' ').toLowerCase().includes(f.q.toLowerCase()));
+      (!f.q || [r.name, r.father, r.schoolName, r.zoneLabel, r.event1, r.event2, r.chestNo, getStdCode(r)].join(' ').toLowerCase().includes(f.q.toLowerCase()));
 
     function draw() {
       const filters = h('div', { class: 'toolbar' },
-        h('input', { placeholder: 'Search name, school, zone, event or chest no', value: f.q, oninput: e => { f.q = e.target.value; fill(); } }),
+        h('input', { placeholder: 'Search name, school, zone, student code or chest no', value: f.q, oninput: e => { f.q = e.target.value; fill(); } }),
         select([['', 'All zones']].concat(ZONES.map(z => [z.key, z.label])), f.zone, v => { f.zone = v; fill(); }),
         select([['', 'All groups'], 'A', 'B', 'C'].map(x => Array.isArray(x) ? x : [x, 'Group ' + x]), f.group, v => { f.group = v; fill(); }),
         select([['', 'All genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], f.gender, v => { f.gender = v; fill(); }),
@@ -4566,12 +4569,13 @@ function pageHigherList(level, title) {
           h('td', null, r.gender),
           h('td', null, r.event1),
           h('td', null, r.event2 || ''),
+          h('td', { style: { fontWeight: '600' } }, getStdCode(r)),
           h('td', { style: { textAlign: 'left' } }, r.schoolName),
           h('td', null, r.zoneLabel)
         )));
         listContainer.replaceChildren(
           h('div', { class: 'tw' }, h('table', { class: 't' },
-            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Name of School', 'Zone'].map(x => h('th', null, x)))),
+            h('thead', null, h('tr', null, ['Sl No', 'Chest No', 'Name', 'DOB', "Guardian's Name", 'Class', 'Group', 'Gender', 'Event 1', 'Event 2', 'Student Code', 'Name of School', 'Zone'].map(x => h('th', null, x)))),
             tbody
           ))
         );
