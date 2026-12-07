@@ -7313,7 +7313,8 @@ function launchConfetti() {
         const sec = Math.floor((diff % 60000) / 1000);
         const pad = n => String(n).padStart(2, '0');
         // মোবাইলে ও ডেস্কটপে সমানভাবে সুন্দর দেখানোর জন্য সংক্ষিপ্ত ও স্পষ্ট টেক্সট
-        cdBadge.textContent = `⏳ Circle Sports: ${d}d ${pad(hr)}h ${pad(min)}m ${pad(sec)}s`;
+        // মোবাইলে ও ডেস্কটপে সমানভাবে সুন্দর দেখানোর জন্য সংক্ষিপ্ত ও স্পষ্ট টেক্সট
+        cdBadge.innerHTML = `⏳ <span style="color:#DC2626;font-weight:600;">Circle Sports:</span> <span style="color:#000000;">${d}d ${pad(hr)}h ${pad(min)}m ${pad(sec)}s</span>`;
       };
 
       update();
