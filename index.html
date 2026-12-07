@@ -2726,6 +2726,7 @@ async function pageCwsnList() {
 }
 
 /* 3. CWSN -> CWSN Result Create (Category-wise) */
+/* 3. CWSN -> CWSN Result Create (Category-wise + All Categories) */
 async function pageCwsnResultCreate() {
   const root = h('div', { class: 'cwsn-wrap' });
   setMain(root, 'CWSN Result Create');
@@ -2738,9 +2739,10 @@ async function pageCwsnResultCreate() {
   const allowedSets = form.rows.map(r => new Set(String(r.options || '').split(',').map(x => x.trim()).filter(Boolean)));
   const inputs = [];
   const rowEls = [];
-  let selectedCat = 'D|BOYS';
+  let selectedCat = 'ALL';
 
   const catList = [
+    { key: 'ALL', label: 'All Categories' },
     { key: 'D|BOYS', label: 'Group D · BOYS' },
     { key: 'D|GIRLS', label: 'Group D · GIRLS' },
     { key: 'E|BOYS', label: 'Group E · BOYS' },
@@ -2809,7 +2811,9 @@ async function pageCwsnResultCreate() {
   function renderTabs() {
     tabsBox.replaceChildren(
       ...catList.map(c => {
-        const sub = form.rows.map((r, idx) => (r.group + '|' + r.gender === c.key ? idx : -1)).filter(idx => idx !== -1);
+        const sub = c.key === 'ALL'
+          ? form.rows.map((_, idx) => idx)
+          : form.rows.map((r, idx) => (r.group + '|' + r.gender === c.key ? idx : -1)).filter(idx => idx !== -1);
         const filled = sub.filter(idx => String(cur[idx] || '').trim() !== '').length;
         const active = selectedCat === c.key;
         return h('button', {
@@ -2825,7 +2829,9 @@ async function pageCwsnResultCreate() {
   }
 
   function renderRows() {
-    const vis = form.rows.map((r, i) => (r.group + '|' + r.gender === selectedCat ? rowEls[i] : null)).filter(Boolean);
+    const vis = selectedCat === 'ALL'
+      ? rowEls
+      : form.rows.map((r, i) => (r.group + '|' + r.gender === selectedCat ? rowEls[i] : null)).filter(Boolean);
     tbody.replaceChildren(...vis);
   }
 
@@ -2833,9 +2839,11 @@ async function pageCwsnResultCreate() {
     for (let i = 0; i < form.rows.length; i++) {
       const err = validateCell(i, false);
       if (err) {
-        selectedCat = form.rows[i].group + '|' + form.rows[i].gender;
-        renderTabs();
-        renderRows();
+        if (selectedCat !== 'ALL') {
+          selectedCat = form.rows[i].group + '|' + form.rows[i].gender;
+          renderTabs();
+          renderRows();
+        }
         inputs[i].focus();
         return toast('❌ ' + err, 'error');
       }
@@ -2855,7 +2863,7 @@ async function pageCwsnResultCreate() {
   renderTabs();
   renderRows();
   root.append(
-    h('div', { class: 'note ok' }, 'প্রতিটি ক্যাটাগরি (Group D/E · Boys/Girls) সিলেক্ট করে CWSN Chest No বসান এবং Save করুন।'),
+    h('div', { class: 'note ok' }, 'All Categories অথবা নির্দিষ্ট ক্যাটাগরি (Group D/E · Boys/Girls) সিলেক্ট করে CWSN Chest No বসান এবং Save করুন।'),
     tabsBox,
     h('div', { class: 'tw' },
       h('table', { class: 't', style: { width: 'auto' } },
