@@ -4136,10 +4136,28 @@ async function pageQualificationCert() {
     const disInp = (val) => h('input', { class: 'qc-inp', value: val || '', disabled: true });
     const reqLbl = (txt) => h('label', { class: 'qc-lbl' }, txt, h('span', { class: 'qc-req' }, '*'));
 
-    const villInp = h('input', { class: 'qc-inp', value: c.vill || '', placeholder: 'Enter Village' });
-    const poInp = h('input', { class: 'qc-inp', value: c.po || '', placeholder: 'Enter Post Office' });
-    const psInp = h('input', { class: 'qc-inp', value: c.ps || '', placeholder: 'Enter Police Station' });
-    const distInp = h('input', { class: 'qc-inp', value: c.dist || 'HOOGHLY', placeholder: 'Enter District' });
+    const toCap = e => {
+      const start = e.target.selectionStart;
+      e.target.value = e.target.value.toUpperCase();
+      if (start != null) e.target.setSelectionRange(start, start);
+    };
+
+    const villInp = h('input', {
+      class: 'qc-inp', value: (c.vill || '').toUpperCase(), placeholder: 'ENTER VILLAGE',
+      style: { textTransform: 'uppercase' }, oninput: toCap
+    });
+    const poInp = h('input', {
+      class: 'qc-inp', value: (c.po || '').toUpperCase(), placeholder: 'ENTER POST OFFICE',
+      style: { textTransform: 'uppercase' }, oninput: toCap
+    });
+    const psInp = h('input', {
+      class: 'qc-inp', value: (c.ps || '').toUpperCase(), placeholder: 'ENTER POLICE STATION',
+      style: { textTransform: 'uppercase' }, oninput: toCap
+    });
+    const distInp = h('input', {
+      class: 'qc-inp', value: (c.dist || 'HOOGHLY').toUpperCase(), placeholder: 'ENTER DISTRICT',
+      style: { textTransform: 'uppercase' }, oninput: toCap
+    });
     const pinInp = h('input', {
       class: 'qc-inp', value: c.pin || '', placeholder: '6-digit PIN', maxlength: 6, inputmode: 'numeric',
       oninput: e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); }
@@ -4156,8 +4174,10 @@ async function pageQualificationCert() {
     });
     const disTypeInp = h('input', {
       class: 'qc-inp',
-      value: c.disabilityType || '',
-      placeholder: 'Enter Type of Disability (e.g. Visual / Hearing / Locomotor)'
+      value: (c.disabilityType || '').toUpperCase(),
+      placeholder: 'ENTER TYPE OF DISABILITY',
+      style: { textTransform: 'uppercase' },
+      oninput: toCap
     });
     const disWrap = h('div', { class: 'qc-fld', hidden: !c.isCwsn, style: { marginTop: '8px' } },
       reqLbl('Type of Disability'),
