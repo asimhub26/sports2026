@@ -4154,10 +4154,22 @@ async function pageQualificationCert() {
       class: 'qc-inp', value: (c.ps || '').toUpperCase(), placeholder: 'ENTER POLICE STATION',
       style: { textTransform: 'uppercase' }, oninput: toCap
     });
-    const distInp = h('input', {
-      class: 'qc-inp', value: (c.dist || 'HOOGHLY').toUpperCase(), placeholder: 'ENTER DISTRICT',
-      style: { textTransform: 'uppercase' }, oninput: toCap
-    });
+    const WB_DISTRICTS = [
+      'ALIPURDUAR', 'BANKURA', 'BIRBHUM', 'COOCH BEHAR', 'DAKSHIN DINAJPUR',
+      'DARJEELING', 'HOOGHLY', 'HOWRAH', 'JALPAIGURI', 'JHARGRAM',
+      'KALIMPONG', 'KOLKATA', 'MALDA', 'MURSHIDABAD', 'NADIA',
+      'NORTH 24 PARGANAS', 'PASCHIM BARDHAMAN', 'PASCHIM MEDINIPUR',
+      'PURBA BARDHAMAN', 'PURBA MEDINIPUR', 'PURULIA',
+      'SOUTH 24 PARGANAS', 'UTTAR DINAJPUR'
+    ];
+    const savedDist = (c.dist || 'HOOGHLY').trim().toUpperCase();
+    const distOptions = WB_DISTRICTS.includes(savedDist)
+      ? WB_DISTRICTS
+      : [savedDist, ...WB_DISTRICTS];
+    const distInp = h('select', { class: 'qc-inp', style: { textTransform: 'uppercase' } },
+      h('option', { value: '' }, '-- SELECT DISTRICT --'),
+      ...distOptions.map(d => h('option', { value: d, selected: d === savedDist }, d))
+    );
     const pinInp = h('input', {
       class: 'qc-inp', value: c.pin || '', placeholder: '6-digit PIN', maxlength: 6, inputmode: 'numeric',
       oninput: e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); }
