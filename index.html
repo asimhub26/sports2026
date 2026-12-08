@@ -2364,8 +2364,8 @@ async function pageZoneList(arg) {
 
 function cwsnComputeGroup(cls) {
   const c = String(cls || '').trim().toUpperCase();
-  if (c === 'CLASS PP' || c === 'CLASS I' || c === 'CLASS II') return 'D';
-  if (c === 'CLASS III' || c === 'CLASS IV' || c === 'CLASS V') return 'E';
+  if (c === 'CLASS PP' || c === 'CLASS I' || c === 'CLASS II') return 'CWSN-A';
+  if (c === 'CLASS III' || c === 'CLASS IV' || c === 'CLASS V') return 'CWSN-B';
   return '-';
 }
 
@@ -2397,9 +2397,27 @@ async function pageCwsnCreate() {
     )
   );
 
-  const nameInp = h('input', { class: 'cwsn-inp', placeholder: 'Enter Student Full Name' });
+  const nameInp = h('input', {
+    class: 'cwsn-inp',
+    placeholder: 'Enter Student Full Name',
+    style: { textTransform: 'uppercase' },
+    oninput: e => {
+      const p = e.target.selectionStart;
+      e.target.value = e.target.value.toUpperCase();
+      if (p != null) e.target.setSelectionRange(p, p);
+    }
+  });
   const dobInp = h('input', { class: 'cwsn-inp', type: 'date' });
-  const guardInp = h('input', { class: 'cwsn-inp', placeholder: "Enter Guardian's Name" });
+  const guardInp = h('input', {
+    class: 'cwsn-inp',
+    placeholder: "Enter Guardian's Name",
+    style: { textTransform: 'uppercase' },
+    oninput: e => {
+      const p = e.target.selectionStart;
+      e.target.value = e.target.value.toUpperCase();
+      if (p != null) e.target.setSelectionRange(p, p);
+    }
+  });
   const clsSel = h('select', { class: 'cwsn-sel' },
     h('option', { value: '' }, '-- Select Class --'),
     ...classes.map(c => h('option', { value: c }, c))
@@ -2421,14 +2439,24 @@ async function pageCwsnCreate() {
     h('option', { value: '' }, 'None (Optional)'),
     ...events.map(ev => h('option', { value: ev }, ev))
   );
-  const bspInp = h('input', { class: 'cwsn-inp', placeholder: 'Enter BSP ID (e.g. 14-digit ID)', maxlength: 20 });
+  const bspInp = h('input', {
+    class: 'cwsn-inp',
+    placeholder: 'Enter BSP ID (e.g. 14-digit ID)',
+    maxlength: 20,
+    style: { textTransform: 'uppercase' },
+    oninput: e => {
+      const p = e.target.selectionStart;
+      e.target.value = e.target.value.toUpperCase();
+      if (p != null) e.target.setSelectionRange(p, p);
+    }
+  });
 
   function updateGroupBox() {
     const g = cwsnComputeGroup(clsSel.value);
-    if (g === 'D') {
-      grpDisplay.replaceChildren(h('span', null, 'GROUP D'), h('span', { style: { fontSize: '11.5px' } }, 'PP to Class II'));
-    } else if (g === 'E') {
-      grpDisplay.replaceChildren(h('span', null, 'GROUP E'), h('span', { style: { fontSize: '11.5px' } }, 'Class III to V'));
+    if (g === 'CWSN-A') {
+      grpDisplay.replaceChildren(h('span', null, 'CWSN-A'), h('span', { style: { fontSize: '11.5px' } }, 'PP to Class II'));
+    } else if (g === 'CWSN-B') {
+      grpDisplay.replaceChildren(h('span', null, 'CWSN-B'), h('span', { style: { fontSize: '11.5px' } }, 'Class III to V'));
     } else {
       grpDisplay.replaceChildren(h('span', null, 'Select Class First'), h('span', { style: { fontSize: '11.5px' } }, 'Auto Group'));
     }
@@ -2452,30 +2480,34 @@ async function pageCwsnCreate() {
   function startEdit(st) {
     editRowNum = st.rowNum;
     if (init.role !== 'School Admin' && st.schoolName) schoolSel.value = st.schoolName;
-    nameInp.value = st.name || '';
+    nameInp.value = (st.name || '').toUpperCase();
     dobInp.value = st.dobIso || '';
-    guardInp.value = st.guardian || '';
+    guardInp.value = (st.guardian || '').toUpperCase();
     clsSel.value = st.cls || '';
     genSel.value = st.gender || '';
     ev1Sel.value = st.event1 || '';
     ev2Sel.value = st.event2 || '';
-    bspInp.value = st.bspId || '';
+    bspInp.value = (st.bspId || '').toUpperCase();
     updateGroupBox();
     renderForm();
     formArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   async function submitForm() {
-    if (!nameInp.value.trim()) return toast('Student Name লিখুন।', 'error');
+    const cleanName = nameInp.value.trim().toUpperCase();
+    const cleanGuard = guardInp.value.trim().toUpperCase();
+    const cleanBsp = bspInp.value.trim().toUpperCase();
+
+    if (!cleanName) return toast('Student Name লিখুন।', 'error');
     if (!dobInp.value) return toast('Date of Birth (DOB) সিলেক্ট করুন।', 'error');
-    if (!guardInp.value.trim()) return toast("Guardian's Name লিখুন।", 'error');
+    if (!cleanGuard) return toast("Guardian's Name লিখুন।", 'error');
     if (!clsSel.value) return toast('Class সিলেক্ট করুন।', 'error');
     if (!genSel.value) return toast('Gender সিলেক্ট করুন।', 'error');
     if (!ev1Sel.value) return toast('কমপক্ষে Event 1 সিলেক্ট করুন।', 'error');
     if (ev2Sel.value && ev1Sel.value === ev2Sel.value) {
       return toast('Event 1 এবং Event 2 আলাদা হতে হবে।', 'error');
     }
-    if (!bspInp.value.trim()) return toast('BSP ID লিখুন।', 'error');
+    if (!cleanBsp) return toast('BSP ID লিখুন।', 'error');
 
     let scName = init.schoolName || '';
     let scNo = init.schoolNo || '';
@@ -2490,14 +2522,14 @@ async function pageCwsnCreate() {
 
     const res = await busyTry(() => call('apiSaveCwsnStudent', {
       rowNum: editRowNum,
-      name: nameInp.value.trim(),
+      name: cleanName,
       dob: dobInp.value,
-      guardian: guardInp.value.trim(),
+      guardian: cleanGuard,
       cls: clsSel.value,
       gender: genSel.value,
       event1: ev1Sel.value,
       event2: ev2Sel.value,
-      bspId: bspInp.value.trim(),
+      bspId: cleanBsp,
       schoolName: scName,
       schoolNo: scNo,
       zone: zn
@@ -2528,8 +2560,8 @@ async function pageCwsnCreate() {
   }
 
   function renderHero() {
-    const grpD = students.filter(s => s.group === 'D').length;
-    const grpE = students.filter(s => s.group === 'E').length;
+    const grpA = students.filter(s => s.group === 'CWSN-A').length;
+    const grpB = students.filter(s => s.group === 'CWSN-B').length;
     heroArea.replaceChildren(
       h('div', { class: 'cwsn-hero' },
         h('div', null,
@@ -2540,8 +2572,8 @@ async function pageCwsnCreate() {
         ),
         h('div', { class: 'cwsn-badges' },
           h('span', { class: 'cwsn-badge-pill' }, 'Total: ' + students.length),
-          h('span', { class: 'cwsn-badge-pill' }, 'Group D: ' + grpD),
-          h('span', { class: 'cwsn-badge-pill' }, 'Group E: ' + grpE)
+          h('span', { class: 'cwsn-badge-pill' }, 'CWSN-A: ' + grpA),
+          h('span', { class: 'cwsn-badge-pill' }, 'CWSN-B: ' + grpB)
         )
       )
     );
@@ -2571,7 +2603,7 @@ async function pageCwsnCreate() {
             editRowNum ? '✏️ Edit CWSN Student Details' : '➕ Register New CWSN Student'
           ),
           h('span', { style: { fontSize: '12px', color: '#64748B', fontWeight: '600' } },
-            'PP–II: Group D | III–V: Group E'
+            'PP–II: CWSN-A | III–V: CWSN-B'
           )
         ),
         h('div', { class: 'cwsn-grid' }, ...fields),
@@ -2619,7 +2651,7 @@ async function pageCwsnCreate() {
                 h('strong', null, 'BSP ID: '), st.bspId || '-'
               ),
               h('div', { class: 'cwsn-tags' },
-                h('span', { class: 'cwsn-tag grp' }, 'Group ' + st.group),
+                h('span', { class: 'cwsn-tag grp' }, st.group),
                 h('span', { class: 'cwsn-tag gen' }, st.gender),
                 st.event1 ? h('span', { class: 'cwsn-tag ev' }, '1: ' + st.event1) : null,
                 st.event2 ? h('span', { class: 'cwsn-tag ev' }, '2: ' + st.event2) : null
@@ -2664,7 +2696,7 @@ async function pageCwsnList() {
       if (f.event && s.event1 !== f.event && s.event2 !== f.event) return null;
       if (f.school && s.schoolName !== f.school) return null;
       if (f.q) {
-        const hay = [s.name, s.guardian, s.bspId, s.chestNo, s.schoolName, s.cls].join(' ').toLowerCase();
+        const hay = [s.name, s.guardian, s.bspId, s.chestNo, s.schoolName, s.cls, s.group].join(' ').toLowerCase();
         if (!hay.includes(f.q.toLowerCase())) return null;
       }
       sl++;
@@ -2701,7 +2733,7 @@ async function pageCwsnList() {
       oninput: e => { f.q = e.target.value; renderTable(); }
     }),
     schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(s => [s, s])), '', v => { f.school = v; renderTable(); }) : null,
-    select([['', 'All Groups'], ['D', 'Group D'], ['E', 'Group E']], '', v => { f.group = v; renderTable(); }),
+    select([['', 'All Groups'], ['CWSN-A', 'CWSN-A'], ['CWSN-B', 'CWSN-B']], '', v => { f.group = v; renderTable(); }),
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
     select([['', 'All Events']].concat(events.map(ev => [ev, ev])), '', v => { f.event = v; renderTable(); }),
     countChip,
@@ -2726,7 +2758,6 @@ async function pageCwsnList() {
   );
 }
 
-/* 3. CWSN -> CWSN Result Create (Category-wise) */
 /* 3. CWSN -> CWSN Result Create (Category-wise + All Categories) */
 async function pageCwsnResultCreate() {
   const root = h('div', { class: 'cwsn-wrap' });
@@ -2744,10 +2775,10 @@ async function pageCwsnResultCreate() {
 
   const catList = [
     { key: 'ALL', label: 'All Categories' },
-    { key: 'D|BOYS', label: 'Group D · BOYS' },
-    { key: 'D|GIRLS', label: 'Group D · GIRLS' },
-    { key: 'E|BOYS', label: 'Group E · BOYS' },
-    { key: 'E|GIRLS', label: 'Group E · GIRLS' }
+    { key: 'CWSN-A|BOYS', label: 'CWSN-A · BOYS' },
+    { key: 'CWSN-A|GIRLS', label: 'CWSN-A · GIRLS' },
+    { key: 'CWSN-B|BOYS', label: 'CWSN-B · BOYS' },
+    { key: 'CWSN-B|GIRLS', label: 'CWSN-B · GIRLS' }
   ];
 
   const tabsBox = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' } });
@@ -2763,7 +2794,7 @@ async function pageCwsnResultCreate() {
     }
     let err = '';
     if (!allowedSets[i].has(val)) {
-      err = 'Group ' + r.group + ' ' + r.gender + ' ' + r.event + ' (' + r.position + '): Chest No ' + val + ' এই ইভেন্টে নেই। সঠিক Chest No: ' + (r.options || 'None');
+      err = r.group + ' ' + r.gender + ' ' + r.event + ' (' + r.position + '): Chest No ' + val + ' এই ইভেন্টে নেই। সঠিক Chest No: ' + (r.options || 'None');
     } else {
       const dup = form.rows.findIndex((o, j) => j !== i && o.group === r.group && o.gender === r.gender && o.event === r.event && String(cur[j] || '').trim() === val);
       if (dup >= 0) {
@@ -2864,7 +2895,7 @@ async function pageCwsnResultCreate() {
   renderTabs();
   renderRows();
   root.append(
-    h('div', { class: 'note ok' }, 'All Categories অথবা নির্দিষ্ট ক্যাটাগরি (Group D/E · Boys/Girls) সিলেক্ট করে CWSN Chest No বসান এবং Save করুন।'),
+    h('div', { class: 'note ok' }, 'All Categories অথবা নির্দিষ্ট ক্যাটাগরি (CWSN-A / CWSN-B · Boys/Girls) সিলেক্ট করে CWSN Chest No বসান এবং Save করুন।'),
     tabsBox,
     h('div', { class: 'tw' },
       h('table', { class: 't', style: { width: 'auto' } },
@@ -2900,7 +2931,7 @@ async function pageCwsnResult() {
       if (f.event && r.event !== f.event) return null;
       if (f.pos && r.position !== f.pos) return null;
       if (f.q) {
-        const hay = [r.name, r.guardian, r.schoolName, r.chestNo, r.bspId].join(' ').toLowerCase();
+        const hay = [r.name, r.guardian, r.schoolName, r.chestNo, r.bspId, r.group].join(' ').toLowerCase();
         if (!hay.includes(f.q.toLowerCase())) return null;
       }
       n++;
@@ -2928,7 +2959,7 @@ async function pageCwsnResult() {
 
   const filters = h('div', { class: 'toolbar' },
     h('input', { placeholder: 'Search name, chest no or school', oninput: e => { f.q = e.target.value; fill(); } }),
-    select([['', 'All Groups'], ['D', 'Group D'], ['E', 'Group E']], '', v => { f.group = v; fill(); }),
+    select([['', 'All Groups'], ['CWSN-A', 'CWSN-A'], ['CWSN-B', 'CWSN-B']], '', v => { f.group = v; fill(); }),
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; fill(); }),
     select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; fill(); }),
     select([['', 'All Positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], '', v => { f.pos = v; fill(); }),
@@ -2970,7 +3001,6 @@ async function pageCwsnCertificate() {
     }
   });
 
-  // Build certificate records (Winners + Participation)
   const certList = [];
   students.forEach(st => {
     const wins = winMap[st.chestNo] || [];
@@ -2984,7 +3014,7 @@ async function pageCwsnCertificate() {
     }
   });
 
-  let mode = 'ALL'; // ALL | MERIT | PARTICIPATION
+  let mode = 'ALL';
   let schoolFilter = '';
   const schools = [...new Set(certList.map(c => c.schoolName).filter(Boolean))];
   const tbody = h('tbody');
@@ -3014,7 +3044,7 @@ async function pageCwsnCertificate() {
         h('td', null, idx + 1),
         h('td', null, h('span', { class: 'chest' }, c.chestNo || '-')),
         h('td', { style: { textAlign: 'left', fontWeight: '700' } }, c.name),
-        h('td', null, 'Group ' + c.group + ' (' + c.gender + ')'),
+        h('td', null, c.group + ' (' + c.gender + ')'),
         h('td', null, c.event),
         h('td', { style: { fontWeight: '700', color: c.certType === 'MERIT' ? '#0F3D2B' : '#475569' } },
           c.certType === 'MERIT' ? '🏆 ' + c.position + ' Place' : 'Participation'
@@ -3040,7 +3070,7 @@ async function pageCwsnCertificate() {
               '<strong>' + (c.guardian || '____________________') + '</strong>, studying in ' +
               '<strong>' + c.cls + '</strong> of <strong>' + (c.schoolName || '____________________') + '</strong> ' +
               '(BSP ID: <strong>' + (c.bspId || 'N/A') + '</strong>), participated in ' +
-              '<strong>Group ' + c.group + ' (' + c.gender + ')</strong> — <strong>' + c.event + '</strong> ' +
+              '<strong>' + c.group + ' (' + c.gender + ')</strong> — <strong>' + c.event + '</strong> ' +
               (c.certType === 'MERIT' ? 'and secured <strong>' + c.position + ' Position</strong>.' : 'with commendable spirit and enthusiasm.') +
             '</p>' +
             '<div class="cert-signs">' +
