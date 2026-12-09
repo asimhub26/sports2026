@@ -446,6 +446,7 @@ const FAST_CACHE_MS = 180000; // ৩ মিনিট মেমোরি ক্�
 const INFLIGHT_CALLS = new Map();
 
 Object.assign(CACHE_TTL_MS, {
+ apiGetSubdivisionListB: FAST_CACHE_MS,
   apiGetSchoolCircleCandidates: FAST_CACHE_MS,
  apiGetQualificationCandidates: FAST_CACHE_MS,
   apiGetCwsnInit: FAST_CACHE_MS,
@@ -4745,8 +4746,20 @@ function pageHigherList(level, title) {
 
       fill();
 
+      const subBBtn = level === 'subdivision'
+        ? h('button', {
+            type: 'button',
+            class: 'btn',
+            style: { background: '#0F3D2B', color: '#fff', fontWeight: '700' },
+            onclick: () => go('list.subdivision.b')
+          }, '📋 Subdivision List B')
+        : null;
+
       area.replaceChildren(
-        h('div', { class: 'card' }, h('b', null, title), h('div', null, countChip)),
+        h('div', { class: 'card', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px' } },
+          h('div', null, h('b', null, title), h('div', null, countChip)),
+          subBBtn
+        ),
         exportBar(() => ({ type: level + '.list' })),
         filters,
         listContainer
@@ -4755,6 +4768,373 @@ function pageHigherList(level, title) {
 
     draw();
   };
+}
+ /* ====================== Subdivision List B (Arambagh Format: Medley Relay + All Events + CWSN) ====================== */
+async function pageSubdivisionListB() {
+  if (!document.getElementById('slb-ui-css')) {
+    const st = document.createElement('style');
+    st.id = 'slb-ui-css';
+    st.textContent = `
+      .slb-hero {
+        background: linear-gradient(135deg, #0F3D2B 0%, #1B5E42 60%, #247251 100%);
+        color: #fff;
+        border-radius: 14px;
+        padding: 18px 22px;
+        margin-bottom: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        box-shadow: 0 8px 22px rgba(15, 61, 43, 0.16);
+      }
+      .slb-cat-bar {
+        background: #fff;
+        border: 1px solid #D5E2DA;
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: 0 3px 12px rgba(15, 61, 43, 0.04);
+      }
+      .slb-cat-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .slb-cat-box {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1.5px solid #CBD5E1;
+        background: #F8FAFC;
+        color: #1E293B;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.15s ease;
+      }
+      .slb-cat-box:hover { border-color: #1F6B4A; background: #ECFDF5; }
+      .slb-cat-box.active {
+        background: #0F3D2B;
+        color: #fff;
+        border-color: #0F3D2B;
+        box-shadow: 0 3px 8px rgba(15, 61, 43, 0.22);
+      }
+      .slb-cnt {
+        padding: 1px 7px;
+        border-radius: 999px;
+        font-size: 11px;
+        background: rgba(15, 23, 42, 0.1);
+      }
+      .slb-cat-box.active .slb-cnt { background: rgba(255, 255, 255, 0.22); }
+      .slb-sec-card {
+        background: #fff;
+        border: 1.5px solid #C8D9CE;
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: 20px;
+        box-shadow: 0 5px 18px rgba(15, 61, 43, 0.06);
+      }
+      .slb-sec-hdr {
+        background: linear-gradient(90deg, #E8F5EE, #F4FAF7);
+        border-bottom: 1.5px solid #B7D4C3;
+        padding: 12px 16px;
+        font-size: 14.5px;
+        font-weight: 800;
+        color: #0F3D2B;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .slb-scroll { width: 100%; overflow-x: auto; }
+      .slb-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1220px;
+        font-size: 13px;
+      }
+      .slb-tbl thead th {
+        background: #D9EAD3;
+        color: #0F172A;
+        padding: 11px 9px;
+        font-size: 11.5px;
+        font-weight: 800;
+        text-align: center;
+        border: 1px solid #64748B;
+        white-space: nowrap;
+      }
+      .slb-tbl tbody td {
+        padding: 9px 9px;
+        border: 1px solid #94A3B8;
+        text-align: center;
+        color: #0F172A;
+        vertical-align: middle;
+      }
+      .slb-tbl tbody tr:nth-child(even) { background: #F2F9F4; }
+      .slb-tbl tbody tr:hover { background: #E2F3E8; }
+      .slb-tbl tbody tr.slb-cwsn-row { background: #FFFBEB; }
+      .slb-ev1-cell { background: #FFF2CC !important; font-weight: 700; }
+      .slb-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; font-size: 12.5px; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  const root = h('div');
+  const topArea = h('div');
+  const bodyArea = h('div');
+  root.append(topArea, bodyArea);
+  setMain(root, 'Subdivision List B (Arambagh Format)');
+
+  const d = await busy(() => call('apiGetSubdivisionListB'));
+  if (!d) return;
+
+  const relayRows = d.relayRows || [];
+  const otherRows = d.otherRows || [];
+  let activeCat = 'ALL';
+  let searchQ = '';
+
+  const catDefs = [
+    { key: 'ALL', label: 'All Categories', count: relayRows.filter(r => r.name).length + otherRows.length },
+    { key: 'RELAY', label: 'Medley Relay (Boys & Girls)', count: relayRows.filter(r => r.name).length },
+    { key: 'A BOYS', label: 'A BOYS', count: otherRows.filter(r => r.category === 'A BOYS').length },
+    { key: 'B BOYS', label: 'B BOYS', count: otherRows.filter(r => r.category === 'B BOYS').length },
+    { key: 'C BOYS', label: 'C BOYS', count: otherRows.filter(r => r.category === 'C BOYS').length },
+    { key: 'A GIRLS', label: 'A GIRLS', count: otherRows.filter(r => r.category === 'A GIRLS').length },
+    { key: 'B GIRLS', label: 'B GIRLS', count: otherRows.filter(r => r.category === 'B GIRLS').length },
+    { key: 'C GIRLS', label: 'C GIRLS', count: otherRows.filter(r => r.category === 'C GIRLS').length },
+    { key: 'CWSN', label: 'CWSN', count: otherRows.filter(r => r.isCwsn).length }
+  ];
+
+  // Exact column sequence from image_d1b17b.png
+  const RELAY_WEB_COLS = [
+    'SL. NO', 'SCHOOL NAME', 'UDISE CODE (11 digits)', "PARTICIPANT'S NAME",
+    'BANGLARSIKSHA ID (14 digits)', 'BOYS/GIRLS', "FATHER'S/MOTHER'S NAME",
+    'DOB (dd/mm/yyyy)', 'GROUP', 'CLASS', 'EVENT (Web Info)'
+  ];
+  const RELAY_PRINT_COLS = [
+    'SL. NO', 'SCHOOL NAME', 'UDISE CODE (11 digits)', "PARTICIPANT'S NAME",
+    'BANGLARSIKSHA ID (14 digits)', 'BOYS/GIRLS', "FATHER'S/MOTHER'S NAME",
+    'DOB (dd/mm/yyyy)', 'GROUP', 'CLASS'
+  ];
+  const OTHER_COLS = [
+    'SL. NO', 'SCHOOL NAME', 'UDISE CODE (11 digits)', "PARTICIPANT'S NAME",
+    'BANGLARSIKSHA ID (14 digits)', 'GENDER', "FATHER'S/MOTHER'S NAME",
+    'DOB (dd/mm/yyyy)', 'GROUP', 'CLASS', 'EVENT-1', 'EVENT-2 (if any)'
+  ];
+
+  function fmtSlashDob(val) {
+    const disp = typeof fmtDateDisplay === 'function' ? fmtDateDisplay(val) : String(val || '').trim();
+    const m = /^(\d{2})-([A-Za-z]{3})-(\d{4})$/.exec(disp);
+    if (m) {
+      const mos = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const idx = mos.findIndex(x => x.toLowerCase() === m[2].toLowerCase()) + 1;
+      if (idx > 0) return m[1] + '/' + String(idx).padStart(2, '0') + '/' + m[3];
+    }
+    return disp;
+  }
+
+  function getFilteredData() {
+    const q = searchQ.trim().toLowerCase();
+    const matchQ = r => !q || [r.name, r.guardian, r.school, r.udise, r.bspId, r.group, r.gender, r.event1, r.event2].join(' ').toLowerCase().includes(q);
+
+    const showRelay = activeCat === 'ALL' || activeCat === 'RELAY';
+    const showOther = activeCat !== 'RELAY';
+
+    const fRelay = showRelay ? relayRows.filter(matchQ) : [];
+    const fOther = showOther
+      ? otherRows.filter(r => {
+          if (activeCat === 'CWSN' && !r.isCwsn) return false;
+          if (activeCat !== 'ALL' && activeCat !== 'CWSN' && r.category !== activeCat) return false;
+          return matchQ(r);
+        })
+      : [];
+
+    return { fRelay, fOther };
+  }
+
+  async function exportSubdivisionBExcel() {
+    toast('Generating genuine .xlsx Excel file (A4 Landscape)...');
+    const res = await busy(() => call('apiExportSubdivisionListBXlsx', activeCat));
+    if (res) {
+      downloadB64(res);
+      toast('✅ Excel (.xlsx) downloaded successfully.', 'ok');
+    }
+  }
+
+  function printSubdivisionBPdf() {
+    const { fRelay, fOther } = getFilteredData();
+    const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const relayRowHtml = (r, idx) => '<tr>' +
+      '<td>' + (r.slNo || (idx + 1)) + '</td>' +
+      '<td style="text-align:left;">' + esc(r.school) + '</td>' +
+      '<td class="mono">' + esc(r.udise) + '</td>' +
+      '<td style="text-align:left;font-weight:700;">' + esc(r.name) + '</td>' +
+      '<td class="mono">' + esc(r.bspId) + '</td>' +
+      '<td>' + esc(r.gender) + '</td>' +
+      '<td style="text-align:left;">' + esc(r.guardian) + '</td>' +
+      '<td>' + esc(fmtSlashDob(r.dob)) + '</td>' +
+      '<td><b>' + esc(r.group) + '</b></td>' +
+      '<td>' + esc(r.cls) + '</td>' +
+    '</tr>';
+
+    const otherRowHtml = (r, idx) => '<tr>' +
+      '<td>' + (idx + 1) + '</td>' +
+      '<td style="text-align:left;">' + esc(r.school) + '</td>' +
+      '<td class="mono">' + esc(r.udise) + '</td>' +
+      '<td style="text-align:left;font-weight:700;">' + esc(r.name) + '</td>' +
+      '<td class="mono">' + esc(r.bspId) + '</td>' +
+      '<td>' + esc(r.gender) + '</td>' +
+      '<td style="text-align:left;">' + esc(r.guardian) + '</td>' +
+      '<td>' + esc(fmtSlashDob(r.dob)) + '</td>' +
+      '<td><b>' + esc(r.group) + '</b></td>' +
+      '<td>' + esc(r.cls) + '</td>' +
+      '<td style="background:#FFF2CC;font-weight:700;">' + esc(r.event1) + '</td>' +
+      '<td style="font-weight:700;">' + esc(r.event2) + '</td>' +
+    '</tr>';
+
+    let sectionsHtml = '';
+    if (fRelay.length) {
+      sectionsHtml += '<div class="sec-title">MEDLEY RELAY BOYS AND GIRLS</div>' +
+        '<table><thead><tr>' + RELAY_PRINT_COLS.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+        fRelay.map((r, i) => relayRowHtml(r, i)).join('') + '</tbody></table>';
+    }
+    if (fOther.length) {
+      sectionsHtml += '<div class="sec-title" style="margin-top:14px;">Format for all other Events</div>' +
+        '<table><thead><tr>' + OTHER_COLS.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+        fOther.map((r, i) => otherRowHtml(r, i)).join('') + '</tbody></table>';
+    }
+
+    const css =
+      '@page { size: A4 landscape; margin: 9mm 8mm; }' +
+      '* { box-sizing: border-box; }' +
+      'body { margin: 0; font-family: Calibri, Arial, Helvetica, sans-serif; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      'h2 { text-align: center; margin: 0 0 2px; font-size: 14pt; color: #0F3D2B; }' +
+      'p { text-align: center; margin: 0 0 8px; font-size: 10.5pt; font-weight: 700; text-decoration: underline; }' +
+      '.sec-title { text-align: center; font-weight: 800; font-size: 10.5pt; margin: 4px 0; }' +
+      'table { width: 100%; border-collapse: collapse; font-size: 8.2pt; }' +
+      'th, td { border: 1px solid #000; padding: 4px 4px; text-align: center; }' +
+      'th { background: #D9EAD3; color: #000; font-weight: 800; font-size: 7.8pt; }' +
+      'tr:nth-child(even) td { background: #E9F7EF; }' +
+      '.mono { font-family: Consolas, monospace; font-weight: 700; }';
+
+    const w = window.open('', '_blank');
+    w.document.open();
+    w.document.write(
+      '<!doctype html><html><head><meta charset="utf-8"><title>Subdivision List B - Arambagh 2026</title>' +
+      '<style>' + css + '</style></head><body>' +
+      '<h2>KHANAKUL WEST CIRCLE ANNUAL SPORTS - 2026</h2>' +
+      '<p>Sub Division Level Sports-2026 Participants List (Arambagh)</p>' +
+      sectionsHtml +
+      '</body></html>'
+    );
+    w.document.close();
+    w.focus();
+    setTimeout(() => { w.print(); }, 450);
+  }
+
+  function renderTableSection(title, rows, isRelay) {
+    if (!rows.length) return null;
+    const cols = isRelay ? RELAY_WEB_COLS : OTHER_COLS;
+
+    const tbody = h('tbody', null, rows.map((r, i) => {
+      const cells = [
+        h('td', null, h('b', null, isRelay ? r.slNo : (i + 1))),
+        h('td', { style: { textAlign: 'left', fontWeight: '600' } }, r.school || '–'),
+        h('td', { class: 'slb-mono' }, r.udise || '–'),
+        h('td', { style: { textAlign: 'left', fontWeight: '700' } }, r.name || '–'),
+        h('td', { class: 'slb-mono' }, r.bspId || '–'),
+        h('td', null, r.gender || '–'),
+        h('td', { style: { textAlign: 'left' } }, r.guardian || '–'),
+        h('td', null, fmtSlashDob(r.dob) || '–'),
+        h('td', null, h('b', null, r.group || '–')),
+        h('td', null, r.cls || '–')
+      ];
+      if (isRelay) {
+        cells.push(h('td', { style: { fontWeight: '600', color: '#0F3D2B' } }, r.event1 || '–'));
+      } else {
+        cells.push(h('td', { class: 'slb-ev1-cell' }, r.event1 || '–'));
+        cells.push(h('td', { style: { fontWeight: '600' } }, r.event2 || ''));
+      }
+      return h('tr', { class: r.isCwsn ? 'slb-cwsn-row' : '' }, cells);
+    }));
+
+    return h('div', { class: 'slb-sec-card' },
+      h('div', { class: 'slb-sec-hdr' },
+        h('span', null, title),
+        h('span', { class: 'chip' }, rows.length + ' rows')
+      ),
+      h('div', { class: 'slb-scroll' },
+        h('table', { class: 'slb-tbl' },
+          h('thead', null, h('tr', null, cols.map(c => h('th', null, c)))),
+          tbody
+        )
+      )
+    );
+  }
+
+  function render() {
+    topArea.replaceChildren(
+      h('div', { class: 'slb-hero' },
+        h('div', null,
+          h('div', { style: { fontSize: '18px', fontWeight: '800' } }, 'Subdivision List B — Arambagh Format'),
+          h('div', { style: { fontSize: '13px', opacity: '0.9', marginTop: '3px' } },
+            'Exact Arambagh Subdivision Format • Genuine .xlsx Excel & A4 Landscape PDF'
+          )
+        ),
+        h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+          h('button', {
+            type: 'button', class: 'btn ghost',
+            style: { background: '#fff', color: '#0F3D2B' },
+            onclick: () => go('list.subdivision')
+          }, '← Back to Subdivision List'),
+          h('button', {
+            type: 'button', class: 'btn btn-pdf',
+            onclick: printSubdivisionBPdf
+          }, '🖨️ Print / PDF (A4)'),
+          h('button', {
+            type: 'button', class: 'btn btn-excel',
+            onclick: exportSubdivisionBExcel
+          }, '📥 Download Excel (.xlsx)')
+        )
+      ),
+      h('div', { class: 'slb-cat-bar' },
+        h('div', { class: 'slb-cat-grid' },
+          ...catDefs.map(c =>
+            h('button', {
+              type: 'button',
+              class: 'slb-cat-box' + (activeCat === c.key ? ' active' : ''),
+              onclick: () => { activeCat = c.key; render(); }
+            }, c.label, h('span', { class: 'slb-cnt' }, c.count))
+          )
+        ),
+        h('div', { class: 'toolbar', style: { marginBottom: '0' } },
+          h('input', {
+            placeholder: 'Search participant, school, UDISE code, BSP ID or event...',
+            value: searchQ,
+            style: { minWidth: '280px', flex: '1' },
+            oninput: e => { searchQ = e.target.value; render(); }
+          }),
+          searchQ ? h('button', { type: 'button', class: 'btn ghost small', onclick: () => { searchQ = ''; render(); } }, 'Clear') : null
+        )
+      )
+    );
+
+    const { fRelay, fOther } = getFilteredData();
+    const parts = [
+      renderTableSection('MEDLEY RELAY BOYS AND GIRLS', fRelay, true),
+      renderTableSection('Format for all other Events', fOther, false)
+    ].filter(Boolean);
+
+    bodyArea.replaceChildren(...(parts.length ? parts : [emptyNote('কোনো তথ্য পাওয়া যায়নি।')]));
+  }
+
+  render();
 }
 
 async function pageGlance() {
@@ -7635,6 +8015,7 @@ const PAGES = {
   'cwsn.cert': pageCwsnCertificate,
   'list.circle': pageCircleList,
   'list.subdivision': pageHigherList('subdivision', 'Subdivision List'),
+ 'list.subdivision.b': pageSubdivisionListB,
   'list.district': pageHigherList('district', 'District List'),
   'list.state': pageHigherList('state', 'State Level List'),
   'chest.glance': pageGlance, 'judgement': pageJudgement,
