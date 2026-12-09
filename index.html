@@ -5028,8 +5028,8 @@ async function pageSubdivisionListB() {
     w.document.write(
       '<!doctype html><html><head><meta charset="utf-8"><title>Subdivision List B - Arambagh 2026</title>' +
       '<style>' + css + '</style></head><body>' +
-      '<h2>KHANAKUL WEST CIRCLE ANNUAL SPORTS - 2026</h2>' +
-      '<p>Sub Division Level Sports-2026 Participants List (Arambagh)</p>' +
+      '<h2>Sub Division Level Sports-2026 Participants List</h2>' +
+      '<p>circle Name: kHANAKUL wEST</p>' +
       sectionsHtml +
       '</body></html>'
     );
@@ -5127,7 +5127,7 @@ async function pageSubdivisionListB() {
 
     const { fRelay, fOther } = getFilteredData();
     const parts = [
-      renderTableSection('MEDLEY RELAY BOYS AND GIRLS', fRelay, true),
+      renderTableSection('MIDLAY RELAY BOYS AND GIRLS', fRelay, true),
       renderTableSection('Format for all other Events', fOther, false)
     ].filter(Boolean);
 
