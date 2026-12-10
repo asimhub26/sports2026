@@ -6232,11 +6232,16 @@ async function pageCerts() {
     lines.push(l1);
 
     // লাইন ২: of [SCHOOL NAME (Zone)]
-    lines.push([
+   /* lines.push([
       { text: 'of  ', size: cs.textSize, color: ST.textColor, style: 'normal' },
       { text: (x.schoolName || '') + (x.zoneLabel ? ' (' + x.zoneLabel + ' Zone)' : ''), size: ST.schoolSize, color: ST.schoolColor, style: 'bold' }
     ]);
-
+*/
+   // লাইন ২: of [SCHOOL NAME] (জোনের নাম বাদ দেওয়া হয়েছে)
+    lines.push([
+      { text: 'of  ', size: cs.textSize, color: ST.textColor, style: 'normal' },
+      { text: String(x.schoolName || ''), size: ST.schoolSize, color: ST.schoolColor, style: 'bold' }
+    ]);
     // লাইন ৩: has secured [1st] position in [Group A BOYS] — [100M RUN]
     lines.push([
       { text: 'has secured  ', size: cs.textSize, color: ST.textColor, style: 'normal' },
