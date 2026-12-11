@@ -155,9 +155,11 @@ input::placeholder{color:#A3AFA8}
 tr.cert-printed td { background: #F0FDF4; }
 .p-badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 99px; background: #DCFCE7; color: #166534; font-weight: 600; margin-left: 5px; }
 
-.card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-bottom:12px;animation:rise .25s ease both}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
-.stat{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card{background:var(--card);border-radius:14px;padding:14px;border:1px solid rgba(15,61,43,.10);box-shadow:0 8px 20px -4px rgba(15,23,42,.13),0 3px 8px -2px rgba(15,61,43,.07);margin-bottom:12px;animation:rise .25s ease both;transition:transform .2s ease,box-shadow .2s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 14px 28px -5px rgba(15,23,42,.18),0 5px 12px -2px rgba(15,61,43,.10)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.stat{background:#fff;border-radius:14px;padding:13px 14px;border:1px solid rgba(15,61,43,.10);box-shadow:0 8px 20px -4px rgba(15,23,42,.13),0 3px 8px -2px rgba(15,61,43,.07);transition:transform .2s ease,box-shadow .2s ease}
+.stat:hover{transform:translateY(-2px);box-shadow:0 14px 28px -5px rgba(15,23,42,.18),0 5px 12px -2px rgba(15,61,43,.10)}
 .stat small{color:var(--muted)}.stat b{display:block;font-size:22px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
 .sec{font-size:15px;margin:16px 0 8px;color:var(--dark)}
@@ -1663,9 +1665,21 @@ async function pageDashboard() {
       kids.push(rankTable(z.schoolScores, 'School'));
     }
     kids.push(h('h3', { class: 'sec' }, 'Whole circle'));
-    kids.push(h('div', { class: 'cards' }, stat('Candidates (zone sports)', c.registered.candidates), stat('Boys', c.registered.boys), stat('Girls', c.registered.girls),
-      stat('Teachers', c.teachers), stat('Schools', c.registered.participatingSchools, 'participating of ' + c.schools), stat('Zones', c.registered.participatingZones, 'participating of ' + c.zones),
-      stat('Qualified for circle', c.qualified.candidates, c.qualified.boys + ' boys, ' + c.qualified.girls + ' girls'), stat('Events completed', c.completedEvents + ' / ' + c.events)));
+   kids.push(h('h3', { class: 'sec' }, 'Whole circle'));
+    const cwsnStats = c.cwsn || { total: 0, boys: 0, girls: 0 };
+    kids.push(h('div', { class: 'cards' },
+      stat('Candidates (zone sports)', c.registered.candidates),
+      stat('Boys (zone sports)', c.registered.boys),
+      stat('Girls (zone sports)', c.registered.girls),
+      stat('Circle Participants', c.qualified.candidates, c.qualified.boys + ' Boys · ' + c.qualified.girls + ' Girls'),
+      stat('Circle Boys', c.qualified.boys, 'Qualified for circle'),
+      stat('Circle Girls', c.qualified.girls, 'Qualified for circle'),
+      stat('CWSN Participants', cwsnStats.total, cwsnStats.boys + ' Boys · ' + cwsnStats.girls + ' Girls'),
+      stat('Teachers', c.teachers),
+      stat('Schools', c.registered.participatingSchools, 'participating of ' + c.schools),
+      stat('Zones', c.registered.participatingZones, 'participating of ' + c.zones),
+      stat('Events completed', c.completedEvents + ' / ' + c.events)
+    ));
     kids.push(h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('b', null, 'Zone-wise score'), barChart(c.zoneScores.map(r => ({ label: r.short, value: r.points })))),
       h('div', { class: 'card' }, h('b', null, 'Group-wise candidates (circle)'), barChart(['A', 'B', 'C'].map(g => ({ label: 'Group ' + g, value: c.registered.groups[g] })), 200),
