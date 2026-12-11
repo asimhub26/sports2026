@@ -1664,7 +1664,7 @@ async function pageDashboard() {
       kids.push(h('h3', { class: 'sec' }, 'School ranking - ' + z.zoneLabel));
       kids.push(rankTable(z.schoolScores, 'School'));
     }
-    kids.push(h('h3', { class: 'sec' }, 'Whole circle'));
+    
    kids.push(h('h3', { class: 'sec' }, 'Whole circle'));
     const cwsnStats = c.cwsn || { total: 0, boys: 0, girls: 0 };
     kids.push(h('div', { class: 'cards' },
