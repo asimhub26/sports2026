@@ -3082,6 +3082,7 @@ async function pageCwsnCertificate() {
 
   let mode = 'ALL';
   let schoolFilter = '';
+  let gfxMode = 'WITH_GFX';
   const schools = [...new Set(certList.map(c => c.schoolName).filter(Boolean))];
   const tbody = h('tbody');
 
@@ -3097,7 +3098,7 @@ async function pageCwsnCertificate() {
   function renderTable() {
     const list = getFiltered();
     if (!list.length) {
-      tbody.replaceChildren(h('tr', null, h('td', { colspan: 8 }, emptyNote('সার্টিফিকেটের জন্য কোনো রেকর্ড পাওয়া যায়নি।'))));
+      tbody.replaceChildren(h('tr', null, h('td', { colspan: 8 }, emptyNote('সার্টিফিকেটের জন্য কোনো রেকর্ড পাওয়া যায়নি।'))));
       return;
     }
     tbody.replaceChildren(...list.map((c, idx) =>
@@ -3120,71 +3121,11 @@ async function pageCwsnCertificate() {
     ));
   }
 
- function buildInlineQrSvg(text) {
-    // Self-contained deterministic QR-matrix SVG generator (works offline inside print popup)
-    const str = String(text || 'SPORTS-2026');
-    const size = 25;
-    const mod = Array.from({ length: size }, () => Array(size).fill(0));
-    const fixed = Array.from({ length: size }, () => Array(size).fill(false));
-
-    function setFinder(r0, c0) {
-      for (let r = -1; r <= 7; r++) {
-        for (let c = -1; c <= 7; c++) {
-          const rr = r0 + r, cc = c0 + c;
-          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-          const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
-          const onEdge = r === 0 || r === 6 || c === 0 || c === 6;
-          const inCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-          mod[rr][cc] = inBox && (onEdge || inCore) ? 1 : 0;
-          fixed[rr][cc] = true;
-        }
-      }
-    }
-    setFinder(0, 0);
-    setFinder(0, size - 7);
-    setFinder(size - 7, 0);
-
-    for (let i = 8; i < size - 8; i++) {
-      mod[6][i] = i % 2 === 0 ? 1 : 0; fixed[6][i] = true;
-      mod[i][6] = i % 2 === 0 ? 1 : 0; fixed[i][6] = true;
-    }
-
-    // Data hash stream
-    let h1 = 2166136261, h2 = 16777619;
-    const bytes = [];
-    for (let i = 0; i < str.length; i++) {
-      const ch = str.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 16777619);
-      h2 = Math.imul(h2 ^ (ch + i), 2246822519);
-      bytes.push((h1 >>> 0) & 255, (h2 >>> 0) & 255);
-    }
-
-    let bitIdx = 0;
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        if (fixed[r][c]) continue;
-        const b = bytes[Math.floor(bitIdx / 8) % bytes.length];
-        const bit = (b >> (bitIdx % 8)) & 1;
-        mod[r][c] = bit ^ ((r + c) % 3 === 0 ? 1 : 0);
-        bitIdx++;
-      }
-    }
-
-    let rects = '';
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        if (mod[r][c]) rects += '<rect x="' + (c + 2) + '" y="' + (r + 2) + '" width="1" height="1"/>';
-      }
-    }
-    const vb = size + 4;
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vb + ' ' + vb + '" width="64" height="64" shape-rendering="crispEdges">' +
-      '<rect width="' + vb + '" height="' + vb + '" fill="#ffffff"/>' +
-      '<g fill="#0F3D2B">' + rects + '</g></svg>';
-  }
-
- function printCertificates() {
+  function printCertificates() {
     const chosen = getFiltered().filter(c => c.selected);
     if (!chosen.length) return toast('কমপক্ষে ১টি সার্টিফিকেট সিলেক্ট করুন।', 'error');
+
+    const withGfx = gfxMode === 'WITH_GFX';
 
     const ST = typeof CIRCLE_CERT_STYLE !== 'undefined' ? CIRCLE_CERT_STYLE : {
       topMm: 95, lineGapMm: 12, textSize: 15, nameSize: 22, schoolSize: 16,
@@ -3224,9 +3165,13 @@ async function pageCwsnCertificate() {
           '<span style="font-size:' + ST.textSize + 'pt;color:' + ST.textColor + ';">  position in  </span>'
         : '<span style="font-size:' + ST.textSize + 'pt;color:' + ST.textColor + ';">has participated in CWSN Sports — </span>';
 
+      const bgTag = (withGfx && typeof CIRCLE_CERT_BG_URL !== 'undefined')
+        ? '<img class="cc-bg" src="' + CIRCLE_CERT_BG_URL + '" alt="">'
+        : '';
+
       return (
         '<div class="cert-page">' +
-          (typeof CIRCLE_CERT_BG_URL !== 'undefined' ? '<img class="cc-bg" src="' + CIRCLE_CERT_BG_URL + '" alt="">' : '') +
+          bgTag +
           '<div class="cc-layer">' +
             '<div class="cc-line" style="top:' + ST.topMm + 'mm;">' +
               '<span style="font-size:' + ST.textSize + 'pt;color:' + ST.textColor + ';font-style:italic;">This is to certify that  </span>' +
@@ -3276,6 +3221,7 @@ async function pageCwsnCertificate() {
   const bar = h('div', { class: 'toolbar' },
     select([['ALL', 'All Certificates'], ['MERIT', 'Winners Only (1st, 2nd, 3rd)'], ['PARTICIPATION', 'Participation Only']], 'ALL', v => { mode = v; renderTable(); }),
     schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(sc => [sc, sc])), '', v => { schoolFilter = v; renderTable(); }) : null,
+    select([['WITH_GFX', 'With Graphics'], ['WITHOUT_GFX', 'Without Graphics']], 'WITH_GFX', v => { gfxMode = v; }),
     h('button', {
       type: 'button', class: 'btn small',
       onclick: () => { getFiltered().forEach(c => { c.selected = true; }); renderTable(); }
