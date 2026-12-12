@@ -2803,7 +2803,65 @@ async function pageCwsnList() {
     select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => { f.gender = v; renderTable(); }),
     select([['', 'All Events']].concat(events.map(ev => [ev, ev])), '', v => { f.event = v; renderTable(); }),
     countChip,
-    h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print List')
+    h('button', {
+      class: 'btn small',
+      type: 'button',
+      onclick: () => {
+        const list = students.filter(s => {
+          if (f.group && s.group !== f.group) return false;
+          if (f.gender && s.gender !== f.gender) return false;
+          if (f.event && s.event1 !== f.event && s.event2 !== f.event) return false;
+          if (f.school && s.schoolName !== f.school) return false;
+          if (f.q) {
+            const hay = [s.name, s.guardian, s.bspId, s.chestNo, s.schoolName, s.cls].join(' ').toLowerCase();
+            if (!hay.includes(f.q.toLowerCase())) return false;
+          }
+          return true;
+        });
+        if (!list.length) return toast('প্রিন্ট করার মতো কোনো রেকর্ড নেই।', 'error');
+
+        const trHtml = list.map((s, idx) =>
+          '<tr>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td><b>' + (s.chestNo || '-') + '</b></td>' +
+            '<td style="text-align:left;font-weight:700;">' + (s.name || '') + '</td>' +
+            '<td>' + (s.dob || '-') + '</td>' +
+            '<td style="text-align:left;">' + (s.guardian || '-') + '</td>' +
+            '<td>' + (s.cls || '') + '</td>' +
+            '<td>' + (s.group || '') + '</td>' +
+            '<td>' + (s.gender || '') + '</td>' +
+            '<td>' + (s.event1 || '-') + '</td>' +
+            '<td>' + (s.event2 || '-') + '</td>' +
+            '<td>' + (s.bspId || '-') + '</td>' +
+            '<td style="text-align:left;">' + ((s.schoolNo ? s.schoolNo + ' - ' : '') + (s.schoolName || '-')) + '</td>' +
+          '</tr>'
+        ).join('');
+
+        const css =
+          '@page { size: A4 landscape; margin: 8mm; }' +
+          'body { font-family: Arial, Helvetica, sans-serif; margin: 0; color: #111827; }' +
+          'h2 { text-align: center; margin: 0 0 2px; font-size: 15pt; color: #0F3D2B; }' +
+          'p { text-align: center; margin: 0 0 10px; font-size: 11pt; font-weight: 700; }' +
+          'table { width: 100%; border-collapse: collapse; font-size: 9pt; }' +
+          'th, td { border: 1px solid #334155; padding: 4px 6px; text-align: center; }' +
+          'th { background: #E2E8F0; font-weight: 800; }';
+
+        const w = window.open('', '_blank');
+        w.document.open();
+        w.document.write(
+          '<!doctype html><html><head><title>CWSN List 2026</title><style>' + css + '</style></head><body>' +
+          '<h2>KHANAKUL WEST CIRCLE SPORTS 2026</h2>' +
+          '<p>CWSN PARTICIPANTS LIST</p>' +
+          '<table><thead><tr>' +
+            '<th>Sl</th><th>Chest No</th><th>Name</th><th>DOB</th><th>Guardian\'s Name</th><th>Class</th><th>Group</th><th>Gender</th><th>Event 1</th><th>Event 2</th><th>BSP ID</th><th>School</th>' +
+          '</tr></thead><tbody>' + trHtml + '</tbody></table>' +
+          '</body></html>'
+        );
+        w.document.close();
+        w.focus();
+        setTimeout(() => { w.print(); }, 400);
+      }
+    }, '🖨️ Print List')
   );
 
   renderTable();
@@ -3030,7 +3088,65 @@ async function pageCwsnResult() {
     select([['', 'All Events'], ['50M RUN', '50M RUN'], ['CRICKET BALL THROWING', 'CRICKET BALL THROWING']], '', v => { f.event = v; fill(); }),
     select([['', 'All Positions'], ['1st', '1st'], ['2nd', '2nd'], ['3rd', '3rd']], '', v => { f.pos = v; fill(); }),
     h('label', null, h('input', { type: 'checkbox', onchange: e => { f.all = e.target.checked; fill(); } }), ' show undeclared'),
-    h('button', { class: 'btn small', type: 'button', onclick: () => window.print() }, '🖨️ Print Result')
+    h('button', {
+      class: 'btn small',
+      type: 'button',
+      onclick: () => {
+        const list = d.rows.filter(r => {
+          if (!f.all && !r.declared) return false;
+          if (f.group && r.group !== f.group) return false;
+          if (f.gender && r.gender !== f.gender) return false;
+          if (f.event && r.event !== f.event) return false;
+          if (f.pos && r.position !== f.pos) return false;
+          if (f.q) {
+            const hay = [r.name, r.guardian, r.schoolName, r.chestNo, r.bspId].join(' ').toLowerCase();
+            if (!hay.includes(f.q.toLowerCase())) return false;
+          }
+          return true;
+        });
+        if (!list.length) return toast('প্রিন্ট করার মতো কোনো রেজাল্ট নেই।', 'error');
+
+        const trHtml = list.map((r, idx) =>
+          '<tr>' +
+            '<td>' + (idx + 1) + '</td>' +
+            '<td>' + (r.group || '') + '</td>' +
+            '<td>' + (r.gender || '') + '</td>' +
+            '<td>' + (r.event || '') + '</td>' +
+            '<td><b>' + (r.position || '') + '</b></td>' +
+            '<td><b>' + (r.chestNo || '-') + '</b></td>' +
+            '<td style="text-align:left;font-weight:700;">' + (r.found ? r.name : (r.declared ? 'Candidate not found' : '')) + '</td>' +
+            '<td style="text-align:left;">' + (r.guardian || '') + '</td>' +
+            '<td>' + (r.cls || '') + '</td>' +
+            '<td>' + (r.bspId || '') + '</td>' +
+            '<td style="text-align:left;">' + ((r.schoolNo ? r.schoolNo + ' - ' : '') + (r.schoolName || '')) + '</td>' +
+          '</tr>'
+        ).join('');
+
+        const css =
+          '@page { size: A4 landscape; margin: 8mm; }' +
+          'body { font-family: Arial, Helvetica, sans-serif; margin: 0; color: #111827; }' +
+          'h2 { text-align: center; margin: 0 0 2px; font-size: 15pt; color: #0F3D2B; }' +
+          'p { text-align: center; margin: 0 0 10px; font-size: 11pt; font-weight: 700; }' +
+          'table { width: 100%; border-collapse: collapse; font-size: 9pt; }' +
+          'th, td { border: 1px solid #334155; padding: 4px 6px; text-align: center; }' +
+          'th { background: #E2E8F0; font-weight: 800; }';
+
+        const w = window.open('', '_blank');
+        w.document.open();
+        w.document.write(
+          '<!doctype html><html><head><title>CWSN Result 2026</title><style>' + css + '</style></head><body>' +
+          '<h2>KHANAKUL WEST CIRCLE SPORTS 2026</h2>' +
+          '<p>CWSN SPORTS RESULT</p>' +
+          '<table><thead><tr>' +
+            '<th>Sl</th><th>Group</th><th>Gender</th><th>Event</th><th>Position</th><th>Chest No</th><th>Name</th><th>Guardian\'s Name</th><th>Class</th><th>BSP ID</th><th>School</th>' +
+          '</tr></thead><tbody>' + trHtml + '</tbody></table>' +
+          '</body></html>'
+        );
+        w.document.close();
+        w.focus();
+        setTimeout(() => { w.print(); }, 400);
+      }
+    }, '🖨️ Print Result')
   );
 
   fill();
