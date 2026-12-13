@@ -5357,11 +5357,22 @@ async function pageJudgement(arg) {
     { label: 'Group B · Boys', group: 'B', gender: 'BOYS' },
     { label: 'Group B · Girls', group: 'B', gender: 'GIRLS' },
     { label: 'Group C · Boys', group: 'C', gender: 'BOYS' },
-    { label: 'Group C · Girls', group: 'C', gender: 'GIRLS' }
+    { label: 'Group C · Girls', group: 'C', gender: 'GIRLS' },
+    { label: 'CWSN-A · Boys', group: 'CWSN-A', gender: 'BOYS' },
+    { label: 'CWSN-A · Girls', group: 'CWSN-A', gender: 'GIRLS' },
+    { label: 'CWSN-B · Boys', group: 'CWSN-B', gender: 'BOYS' },
+    { label: 'CWSN-B · Girls', group: 'CWSN-B', gender: 'GIRLS' }
   ];
 
   const tabsWrap = h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '10px' } });
-  const grpSel = select([['', 'All Groups'], ['A', 'Group A'], ['B', 'Group B'], ['C', 'Group C']], '', v => {
+  const grpSel = select([
+    ['', 'All Groups'],
+    ['A', 'Group A'],
+    ['B', 'Group B'],
+    ['C', 'Group C'],
+    ['CWSN-A', 'CWSN-A'],
+    ['CWSN-B', 'CWSN-B']
+  ], '', v => {
     f.group = v; renderTabs(); preview();
   });
   const genSel = select([['', 'All Genders'], ['BOYS', 'BOYS'], ['GIRLS', 'GIRLS']], '', v => {
@@ -5370,14 +5381,16 @@ async function pageJudgement(arg) {
   const evSel = select([
     ['', 'All Events / Sheets'],
     ['RUNNING', 'All Running Events'],
-    ['SHUTTLE RACE', 'SHUTTLE RACE'],
+    ['SUTTLE RACE', 'SUTTLE RACE'],
     ['75M RUN', '75M RUN'],
     ['100M RUN', '100M RUN'],
     ['200M RUN', '200M RUN'],
     ['LONG JUMP', 'LONG JUMP'],
     ['YOGA', 'YOGA'],
     ['GYMNASTICS', 'GYMNASTICS'],
-    ['HIGH JUMP', 'HIGH JUMP']
+    ['HIGH JUMP', 'HIGH JUMP'],
+    ['50M RUN', '50M RUN (CWSN)'],
+    ['CRICKET BALL THROWING', 'CRICKET BALL THROWING (CWSN)']
   ], '', v => { f.event = v; preview(); });
 
   function renderTabs() {
