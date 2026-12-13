@@ -8285,7 +8285,743 @@ async function pageUpdate() {
   drawHead();
   renderMode();
 }
+/* ====================== ACCOUNTS & ALLOTMENT MODULE (Cashier + All Roles) ====================== */
+(function loadAccountsAssets() {
+  if (!document.getElementById('acc-google-font')) {
+    const lk = document.createElement('link');
+    lk.id = 'acc-google-font';
+    lk.rel = 'stylesheet';
+    lk.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
+    document.head.appendChild(lk);
+  }
+  if (!document.getElementById('acc-module-css')) {
+    const st = document.createElement('style');
+    st.id = 'acc-module-css';
+    st.textContent = `
+      .acc-wrap { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; color: #0F172A; }
+      .acc-summary-grid {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px; margin-bottom: 16px;
+      }
+      @media (max-width: 720px) { .acc-summary-grid { grid-template-columns: 1fr; } }
+      .acc-stat-card {
+        border-radius: 14px; padding: 16px 20px; border: 1.5px solid #D8E4DD;
+        background: #fff; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      }
+      .acc-stat-card.rec { background: linear-gradient(135deg, #ECFDF5, #FFFFFF); border-color: #6EE7B7; }
+      .acc-stat-card.exp { background: linear-gradient(135deg, #FFFBEB, #FFFFFF); border-color: #FCD34D; }
+      .acc-stat-card.bal { background: linear-gradient(135deg, #EFF6FF, #FFFFFF); border-color: #93C5FD; }
+      .acc-stat-card.bal.deficit { background: linear-gradient(135deg, #FEF2F2, #FEE2E2); border-color: #EF4444; }
+      .acc-stat-lbl { font-size: 12.5px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; }
+      .acc-stat-val { font-size: 24px; font-weight: 800; margin-top: 4px; color: #0F172A; }
+      .acc-stat-card.rec .acc-stat-val { color: #065F46; }
+      .acc-stat-card.exp .acc-stat-val { color: #B45309; }
+      .acc-stat-card.bal .acc-stat-val { color: #1D4ED8; }
+      .acc-stat-card.bal.deficit .acc-stat-val { color: #DC2626; }
 
+      .acc-red-alert {
+        background: #FEF2F2; border: 2px solid #DC2626; color: #991B1B;
+        border-radius: 12px; padding: 12px 16px; margin-bottom: 14px;
+        font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 10px;
+        box-shadow: 0 4px 14px rgba(220, 38, 38, 0.14);
+      }
+
+      .acc-dual-grid {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start;
+      }
+      @media (max-width: 1060px) { .acc-dual-grid { grid-template-columns: 1fr; } }
+
+      .acc-box {
+        background: #fff; border: 1.5px solid #CBD5E1; border-radius: 14px;
+        overflow: hidden; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      }
+      .acc-box-head {
+        padding: 12px 16px; font-weight: 800; font-size: 15px;
+        display: flex; align-items: center; justify-content: space-between;
+      }
+      .acc-box-head.rec { background: #0F3D2B; color: #fff; }
+      .acc-box-head.exp { background: #7C2D12; color: #fff; }
+      .acc-box-head.allot { background: #1E3A8A; color: #fff; }
+
+      table.acc-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+      table.acc-tbl th, table.acc-tbl td { border: 1px solid #CBD5E1; padding: 7px 8px; vertical-align: middle; }
+      table.acc-tbl th { background: #F1F5F9; font-weight: 800; text-align: center; color: #0F172A; }
+      table.acc-tbl td.num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+      table.acc-tbl td.ctr { text-align: center; }
+      table.acc-tbl td.auto-cell { background: #F1F5F9; font-weight: 700; color: #0F3D2B; text-align: center; }
+      table.acc-tbl tr.tot-row td { background: #F8FAFC; font-weight: 800; font-size: 13.5px; border-top: 2px solid #0F172A; }
+      table.acc-tbl input {
+        width: 100%; min-width: 75px; padding: 6px 8px; border: 1px solid #CBD5E1;
+        border-radius: 7px; font-family: inherit; font-size: 13px; font-weight: 600;
+      }
+      table.acc-tbl input:focus { outline: none; border-color: #1F6B4A; background: #F0FDF4; }
+
+      .acc-bottom-grid {
+        display: grid; grid-template-columns: 340px 1fr; gap: 18px; margin-top: 18px; align-items: start;
+      }
+      @media (max-width: 820px) { .acc-bottom-grid { grid-template-columns: 1fr; } }
+      .acc-mem-card {
+        background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 14px;
+      }
+      .acc-mem-title { font-size: 14px; font-weight: 800; color: #0F3D2B; border-bottom: 1.5px solid #CBD5E1; padding-bottom: 6px; margin-bottom: 10px; }
+      .acc-mem-item { padding: 6px 0; border-bottom: 1px dashed #CBD5E1; font-size: 12.8px; line-height: 1.45; }
+      .acc-mem-item:last-child { border-bottom: none; }
+    `;
+    document.head.appendChild(st);
+  }
+})();
+
+const fmtMoney = n => '₹ ' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function buildBalanceCards(totRec, totExp) {
+  const bal = totRec - totExp;
+  const isDeficit = totExp > totRec;
+  return h('div', null,
+    isDeficit
+      ? h('div', { class: 'acc-red-alert' },
+          '🚨 ALERT: Total Expenditure (' + fmtMoney(totExp) + ') has exceeded Total Receipt (' + fmtMoney(totRec) + ') by ' + fmtMoney(Math.abs(bal)) + '!'
+        )
+      : null,
+    h('div', { class: 'acc-summary-grid' },
+      h('div', { class: 'acc-stat-card rec' },
+        h('div', { class: 'acc-stat-lbl' }, 'Total Receipt'),
+        h('div', { class: 'acc-stat-val' }, fmtMoney(totRec))
+      ),
+      h('div', { class: 'acc-stat-card exp' },
+        h('div', { class: 'acc-stat-lbl' }, 'Total Expenditure'),
+        h('div', { class: 'acc-stat-val' }, fmtMoney(totExp))
+      ),
+      h('div', { class: 'acc-stat-card bal' + (isDeficit ? ' deficit' : '') },
+        h('div', { class: 'acc-stat-lbl' }, isDeficit ? 'Deficit Balance (Over-Spent)' : 'Available Balance'),
+        h('div', { class: 'acc-stat-val' }, fmtMoney(bal))
+      )
+    )
+  );
+}
+
+/* 1. Cashier -> Edit Account */
+async function pageAccountsEdit() {
+  const root = h('div', { class: 'acc-wrap' });
+  setMain(root, 'Edit Account');
+
+  const d = await busy(() => call('apiGetAccountsData'));
+  if (!d) return;
+  if (!d.canEdit) {
+    root.append(h('div', { class: 'note bad' }, 'শুধুমাত্র Cashier অ্যাকাউন্টস এডিট করতে পারবেন।'));
+    return;
+  }
+
+  let receipts = (d.receipts || []).map(x => ({ ...x }));
+  let expenditures = (d.expenditures || []).map(x => ({ ...x }));
+
+  const topSummary = h('div');
+  const recTbody = h('tbody');
+  const expTbody = h('tbody');
+  const recTotCell = h('td', { class: 'num' });
+  const expTotCell = h('td', { class: 'num' });
+
+  function recalc() {
+    const totRec = receipts.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    const totExp = expenditures.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    recTotCell.textContent = fmtMoney(totRec);
+    expTotCell.textContent = fmtMoney(totExp);
+    topSummary.replaceChildren(buildBalanceCards(totRec, totExp));
+  }
+
+  function renderTables() {
+    recTbody.replaceChildren(
+      ...receipts.map((r, idx) =>
+        h('tr', null,
+          h('td', { class: 'ctr' }, idx + 1),
+          h('td', null, h('input', { type: 'date', value: r.date || '', oninput: e => { r.date = e.target.value; } })),
+          h('td', null, h('input', { value: r.source || '', placeholder: 'Source', oninput: e => { r.source = e.target.value; } })),
+          h('td', null, h('input', { value: r.purpose || '', placeholder: 'Purpose', oninput: e => { r.purpose = e.target.value; } })),
+          h('td', null, h('input', {
+            type: 'number', step: 'any', value: r.amount || '', placeholder: '0',
+            style: { textAlign: 'right' },
+            oninput: e => { r.amount = Number(e.target.value || 0); recalc(); }
+          })),
+          h('td', { class: 'ctr' }, h('button', {
+            type: 'button', class: 'btn small danger',
+            onclick: () => { receipts.splice(idx, 1); renderTables(); recalc(); }
+          }, '✕'))
+        )
+      )
+    );
+
+    expTbody.replaceChildren(
+      ...expenditures.map((ex, idx) =>
+        h('tr', null,
+          h('td', { class: 'ctr' }, idx + 1),
+          h('td', null, h('input', { type: 'date', value: ex.date || '', oninput: e => { ex.date = e.target.value; } })),
+          h('td', null, h('input', { value: ex.item || '', placeholder: 'Item', oninput: e => { ex.item = e.target.value; } })),
+          h('td', null, h('input', { value: ex.purpose || '', placeholder: 'Purpose (If any)', oninput: e => { ex.purpose = e.target.value; } })),
+          h('td', null, h('input', { value: ex.payTo || '', placeholder: 'Pay to', oninput: e => { ex.payTo = e.target.value; } })),
+          h('td', null, h('input', {
+            type: 'number', step: 'any', value: ex.amount || '', placeholder: '0',
+            style: { textAlign: 'right' },
+            oninput: e => { ex.amount = Number(e.target.value || 0); recalc(); }
+          })),
+          h('td', { class: 'ctr' }, h('button', {
+            type: 'button', class: 'btn small danger',
+            onclick: () => { expenditures.splice(idx, 1); renderTables(); recalc(); }
+          }, '✕'))
+        )
+      )
+    );
+  }
+
+  async function saveAll() {
+    const r = await busyTry(() => call('apiSaveAccountsData', { receipts, expenditures }));
+    if (!r.ok) return toast(r.error.message, 'error');
+    receipts = r.data.receipts || [];
+    expenditures = r.data.expenditures || [];
+    renderTables();
+    recalc();
+    toast('✅ Accounts সফলভাবে Date-wise সেভ ও আপডেট হয়েছে।', 'ok');
+  }
+
+  renderTables();
+  recalc();
+
+  root.append(
+    topSummary,
+    h('div', { class: 'toolbar' },
+      h('button', { type: 'button', class: 'btn', onclick: saveAll }, '💾 Save & Update Account'),
+      h('button', {
+        type: 'button', class: 'btn ghost',
+        onclick: () => { receipts.push({ id: '', date: new Date().toISOString().slice(0, 10), source: '', purpose: '', amount: 0 }); renderTables(); }
+      }, '+ Add Receipt Row'),
+      h('button', {
+        type: 'button', class: 'btn ghost',
+        onclick: () => { expenditures.push({ id: '', date: new Date().toISOString().slice(0, 10), item: '', purpose: '', payTo: '', amount: 0 }); renderTables(); }
+      }, '+ Add Expenditure Row')
+    ),
+    h('div', { class: 'acc-dual-grid' },
+      h('div', { class: 'acc-box' },
+        h('div', { class: 'acc-box-head rec' },
+          h('span', null, '📥 RECEIPT (আয়)'),
+          h('button', {
+            type: 'button', class: 'btn small gold',
+            onclick: () => { receipts.push({ id: '', date: new Date().toISOString().slice(0, 10), source: '', purpose: '', amount: 0 }); renderTables(); }
+          }, '+ Add')
+        ),
+        h('div', { style: { overflowX: 'auto' } },
+          h('table', { class: 'acc-tbl' },
+            h('thead', null, h('tr', null, ['Sl', 'Date', 'Source', 'Purpose', 'Amount', 'Del'].map(x => h('th', null, x)))),
+            recTbody,
+            h('tfoot', null, h('tr', { class: 'tot-row' },
+              h('td', { colspan: 4, style: { textAlign: 'right' } }, 'Total Receipt ='), recTotCell, h('td')
+            ))
+          )
+        )
+      ),
+      h('div', { class: 'acc-box' },
+        h('div', { class: 'acc-box-head exp' },
+          h('span', null, '📤 EXPENDITURE (ব্যয়)'),
+          h('button', {
+            type: 'button', class: 'btn small gold',
+            onclick: () => { expenditures.push({ id: '', date: new Date().toISOString().slice(0, 10), item: '', purpose: '', payTo: '', amount: 0 }); renderTables(); }
+          }, '+ Add')
+        ),
+        h('div', { style: { overflowX: 'auto' } },
+          h('table', { class: 'acc-tbl' },
+            h('thead', null, h('tr', null, ['Sl', 'Date', 'Item', 'Purpose (If any)', 'Pay to', 'Amount', 'Del'].map(x => h('th', null, x)))),
+            expTbody,
+            h('tfoot', null, h('tr', { class: 'tot-row' },
+              h('td', { colspan: 5, style: { textAlign: 'right' } }, 'Total Expenditure ='), expTotCell, h('td')
+            ))
+          )
+        )
+      )
+    )
+  );
+}
+
+/* 2. All Roles (except Public) -> View Account Sheet + Export + Left-side Accounts Members */
+async function pageAccountsView() {
+  const root = h('div', { class: 'acc-wrap' });
+  setMain(root, 'Accounts Sheet');
+
+  const d = await busy(() => call('apiGetAccountsData'));
+  if (!d) return;
+
+  const receipts = d.receipts || [];
+  const expenditures = d.expenditures || [];
+  const members = d.members || [];
+  const totRec = Number(d.totalReceipt || 0);
+  const totExp = Number(d.totalExpenditure || 0);
+  const bal = totRec - totExp;
+
+  let dateFilter = '';
+  const recTbody = h('tbody');
+  const expTbody = h('tbody');
+
+  function renderFiltered() {
+    const fRec = dateFilter ? receipts.filter(r => r.date === dateFilter) : receipts;
+    const fExp = dateFilter ? expenditures.filter(e => e.date === dateFilter) : expenditures;
+
+    recTbody.replaceChildren(
+      ...(fRec.length ? fRec.map((r, i) =>
+        h('tr', null,
+          h('td', { class: 'ctr' }, i + 1),
+          h('td', { class: 'ctr' }, fmtDateDisplay(r.date)),
+          h('td', null, r.source),
+          h('td', null, r.purpose),
+          h('td', { class: 'num' }, fmtMoney(r.amount))
+        )
+      ) : [h('tr', null, h('td', { colspan: 5, class: 'ctr' }, 'No receipt record found.'))])
+    );
+
+    expTbody.replaceChildren(
+      ...(fExp.length ? fExp.map((e, i) =>
+        h('tr', null,
+          h('td', { class: 'ctr' }, i + 1),
+          h('td', { class: 'ctr' }, fmtDateDisplay(e.date)),
+          h('td', null, e.item),
+          h('td', null, e.purpose),
+          h('td', null, e.payTo),
+          h('td', { class: 'num' }, fmtMoney(e.amount))
+        )
+      ) : [h('tr', null, h('td', { colspan: 6, class: 'ctr' }, 'No expenditure record found.'))])
+    );
+  }
+
+  function exportAccountsExcel() {
+    const cols = ['Receipt Date', 'Source', 'Purpose', 'Receipt Amount', '', 'Expenditure Date', 'Item', 'Purpose (If any)', 'Pay to', 'Expenditure Amount'];
+    const maxLen = Math.max(receipts.length, expenditures.length);
+    const rows = [];
+    for (let i = 0; i < maxLen; i++) {
+      const r = receipts[i] || {};
+      const e = expenditures[i] || {};
+      rows.push([
+        r.date ? fmtDateDisplay(r.date) : '', r.source || '', r.purpose || '', r.amount != null && r.amount !== '' ? r.amount : '',
+        '',
+        e.date ? fmtDateDisplay(e.date) : '', e.item || '', e.purpose || '', e.payTo || '', e.amount != null && e.amount !== '' ? e.amount : ''
+      ]);
+    }
+    rows.push(['', '', 'TOTAL RECEIPT', totRec, '', '', '', '', 'TOTAL EXPENDITURE', totExp]);
+    rows.push(['', '', 'BALANCE', bal, '', '', '', '', '', '']);
+    if (members.length) {
+      rows.push(['', '', '', '', '', '', '', '', '', '']);
+      rows.push(['Accounts Committee Members:', '', '', '', '', '', '', '', '', '']);
+      members.forEach((m, idx) => rows.push([idx + 1, m.name, m.designation, m.dept, '', '', '', '', '', '']));
+    }
+    exportArchiveExcel('KHANAKUL WEST CIRCLE SPORTS 2026 - ACCOUNTS', 'Date-wise Receipt & Expenditure Statement', cols, rows, 'Circle_Sports_2026_Accounts');
+  }
+
+  function exportAccountsPdf() {
+    const cols = ['Rec. Date', 'Source', 'Rec. Amt', 'Exp. Date', 'Item', 'Pay To', 'Exp. Amt'];
+    const maxLen = Math.max(receipts.length, expenditures.length);
+    const rows = [];
+    for (let i = 0; i < maxLen; i++) {
+      const r = receipts[i] || {};
+      const e = expenditures[i] || {};
+      rows.push([
+        r.date ? fmtDateDisplay(r.date) : '', r.source || '', r.amount ? String(r.amount) : '',
+        e.date ? fmtDateDisplay(e.date) : '', e.item || '', e.payTo || '', e.amount ? String(e.amount) : ''
+      ]);
+    }
+    rows.push(['', 'TOTAL RECEIPT', String(totRec), '', '', 'TOTAL EXP.', String(totExp)]);
+    rows.push(['', 'NET BALANCE', String(bal), '', '', '', '']);
+    if (members.length) {
+      rows.push(['---', 'ACCOUNTS MEMBERS', '---', '---', '---', '---', '---']);
+      members.forEach(m => rows.push([m.name, m.designation, m.dept, '', '', '', '']));
+    }
+    exportArchivePDF('KHANAKUL WEST CIRCLE SPORTS 2026 - ACCOUNTS', 'Total Receipt: ' + totRec + ' | Total Expenditure: ' + totExp + ' | Balance: ' + bal, cols, rows, 'Circle_Sports_2026_Accounts', true);
+  }
+
+  function printAccountsSheet() {
+    const recHtml = receipts.map((r, i) =>
+      '<tr><td>' + (i + 1) + '</td><td>' + fmtDateDisplay(r.date) + '</td><td style="text-align:left;">' + r.source + '</td><td style="text-align:left;">' + r.purpose + '</td><td style="text-align:right;">' + fmtMoney(r.amount) + '</td></tr>'
+    ).join('');
+    const expHtml = expenditures.map((e, i) =>
+      '<tr><td>' + (i + 1) + '</td><td>' + fmtDateDisplay(e.date) + '</td><td style="text-align:left;">' + e.item + '</td><td style="text-align:left;">' + e.purpose + '</td><td style="text-align:left;">' + e.payTo + '</td><td style="text-align:right;">' + fmtMoney(e.amount) + '</td></tr>'
+    ).join('');
+    const memHtml = members.length
+      ? '<div class="mem-box"><strong>Accounts Committee Members:</strong><ul>' +
+        members.map(m => '<li><b>' + m.name + '</b> — ' + m.designation + (m.dept ? ' (' + m.dept + ')' : '') + '</li>').join('') +
+        '</ul></div>'
+      : '';
+
+    const css =
+      '@page { size: A4 landscape; margin: 8mm; }' +
+      'body { font-family: Arial, sans-serif; margin: 0; color: #111827; font-size: 9.5pt; }' +
+      'h2 { text-align: center; margin: 0 0 2px; color: #0F3D2B; }' +
+      'p.sub { text-align: center; margin: 0 0 8px; font-weight: 700; }' +
+      '.grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; align-items: start; }' +
+      'table { width: 100%; border-collapse: collapse; }' +
+      'th, td { border: 1px solid #334155; padding: 4px 6px; }' +
+      'th { background: #E2E8F0; }' +
+      '.foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 14px; gap: 20px; }' +
+      '.mem-box { border: 1px solid #64748B; padding: 8px 12px; border-radius: 6px; max-width: 55%; }' +
+      '.mem-box ul { margin: 4px 0 0 16px; padding: 0; }' +
+      '.sum-box { border: 1.5px solid #0F3D2B; padding: 8px 14px; border-radius: 6px; font-weight: 700; line-height: 1.7; }';
+
+    const w = window.open('', '_blank');
+    w.document.open();
+    w.document.write(
+      '<!doctype html><html><head><title>Accounts Sheet 2026</title><style>' + css + '</style></head><body>' +
+      '<h2>KHANAKUL WEST CIRCLE ANNUAL SPORTS - 2026</h2>' +
+      '<p class="sub">ACCOUNTS STATEMENT (DATE-WISE RECEIPT & EXPENDITURE)</p>' +
+      '<div class="grid">' +
+        '<div><table><thead><tr><th colspan="5">RECEIPT</th></tr><tr><th>Sl</th><th>Date</th><th>Source</th><th>Purpose</th><th>Amount</th></tr></thead><tbody>' +
+        recHtml + '<tr><th colspan="4" style="text-align:right;">Total Receipt</th><th style="text-align:right;">' + fmtMoney(totRec) + '</th></tr></tbody></table></div>' +
+        '<div><table><thead><tr><th colspan="6">EXPENDITURE</th></tr><tr><th>Sl</th><th>Date</th><th>Item</th><th>Purpose</th><th>Pay to</th><th>Amount</th></tr></thead><tbody>' +
+        expHtml + '<tr><th colspan="5" style="text-align:right;">Total Expenditure</th><th style="text-align:right;">' + fmtMoney(totExp) + '</th></tr></tbody></table></div>' +
+      '</div>' +
+      '<div class="foot">' + memHtml +
+        '<div class="sum-box">Total Receipt: ' + fmtMoney(totRec) + '<br>Total Expenditure: ' + fmtMoney(totExp) + '<br>Balance: ' + fmtMoney(bal) + '</div>' +
+      '</div>' +
+      '</body></html>'
+    );
+    w.document.close();
+    w.focus();
+    setTimeout(() => { w.print(); }, 400);
+  }
+
+  renderFiltered();
+
+  const bar = h('div', { class: 'toolbar' },
+    h('label', null, 'Filter by Date:'),
+    h('input', { type: 'date', onchange: e => { dateFilter = e.target.value; renderFiltered(); } }),
+    h('button', { type: 'button', class: 'btn small', onclick: printAccountsSheet }, '🖨️ Print'),
+    makePdfBtn(exportAccountsPdf),
+    h('button', { type: 'button', class: 'btn small btn-excel', onclick: exportAccountsExcel }, 'Excel')
+  );
+
+  const membersLeftBox = h('div', { class: 'acc-mem-card' },
+    h('div', { class: 'acc-mem-title' }, '👥 Accounts Members'),
+    ...(members.length
+      ? members.map((m, idx) =>
+          h('div', { class: 'acc-mem-item' },
+            h('strong', null, (idx + 1) + '. ' + m.name),
+            h('div', { style: { color: '#475569' } }, m.designation + (m.dept ? ' · ' + m.dept : ''))
+          )
+        )
+      : [h('div', { style: { fontSize: '12.5px', color: '#64748B' } }, 'কোনো মেম্বার যুক্ত করা হয়নি।')])
+  );
+
+  const closingRightBox = h('div', { class: 'acc-box', style: { padding: '14px 18px' } },
+    h('div', { style: { fontWeight: '800', fontSize: '15px', color: '#0F3D2B', marginBottom: '8px' } }, '📊 Closing Account Summary'),
+    h('div', { style: { lineHeight: '1.9', fontSize: '14px' } },
+      'Total Receipt: ', h('strong', { style: { color: '#065F46' } }, fmtMoney(totRec)), h('br'),
+      'Total Expenditure: ', h('strong', { style: { color: '#B45309' } }, fmtMoney(totExp)), h('br'),
+      'Net Balance: ', h('strong', { style: { color: bal < 0 ? '#DC2626' : '#1D4ED8', fontSize: '16px' } }, fmtMoney(bal))
+    )
+  );
+
+  root.append(
+    buildBalanceCards(totRec, totExp),
+    bar,
+    h('div', { class: 'acc-dual-grid' },
+      h('div', { class: 'acc-box' },
+        h('div', { class: 'acc-box-head rec' }, '📥 RECEIPT (Date-wise)'),
+        h('div', { style: { overflowX: 'auto' } },
+          h('table', { class: 'acc-tbl' },
+            h('thead', null, h('tr', null, ['Sl', 'Date', 'Source', 'Purpose', 'Amount'].map(x => h('th', null, x)))),
+            recTbody,
+            h('tfoot', null, h('tr', { class: 'tot-row' },
+              h('td', { colspan: 4, style: { textAlign: 'right' } }, 'Total Receipt ='),
+              h('td', { class: 'num' }, fmtMoney(totRec))
+            ))
+          )
+        )
+      ),
+      h('div', { class: 'acc-box' },
+        h('div', { class: 'acc-box-head exp' }, '📤 EXPENDITURE (Date-wise)'),
+        h('div', { style: { overflowX: 'auto' } },
+          h('table', { class: 'acc-tbl' },
+            h('thead', null, h('tr', null, ['Sl', 'Date', 'Item', 'Purpose (If any)', 'Pay to', 'Amount'].map(x => h('th', null, x)))),
+            expTbody,
+            h('tfoot', null, h('tr', { class: 'tot-row' },
+              h('td', { colspan: 5, style: { textAlign: 'right' } }, 'Total Expenditure ='),
+              h('td', { class: 'num' }, fmtMoney(totExp))
+            ))
+          )
+        )
+      )
+    ),
+    h('div', { class: 'acc-bottom-grid' }, membersLeftBox, closingRightBox)
+  );
+}
+
+/* 3. Cashier -> Accounts members (Add, Edit, Save) */
+async function pageAccountsMembers() {
+  const root = h('div', { class: 'acc-wrap' });
+  setMain(root, 'Accounts Members');
+
+  const d = await busy(() => call('apiGetAccountsData'));
+  if (!d) return;
+  if (!d.canEdit) {
+    root.append(h('div', { class: 'note bad' }, 'শুধুমাত্র Cashier মেম্বার যুক্ত বা এডিট করতে পারবেন।'));
+    return;
+  }
+
+  let members = (d.members || []).map(x => ({ ...x }));
+  const tbody = h('tbody');
+
+  function renderRows() {
+    tbody.replaceChildren(
+      ...members.map((m, idx) =>
+        h('tr', null,
+          h('td', { class: 'ctr' }, idx + 1),
+          h('td', null, h('input', { value: m.name || '', placeholder: 'Name of member', oninput: e => { m.name = e.target.value; } })),
+          h('td', null, h('input', { value: m.designation || '', placeholder: 'Designation', oninput: e => { m.designation = e.target.value; } })),
+          h('td', null, h('input', { value: m.dept || '', placeholder: 'Department / School', oninput: e => { m.dept = e.target.value; } })),
+          h('td', { class: 'ctr' }, h('button', {
+            type: 'button', class: 'btn small danger',
+            onclick: () => { members.splice(idx, 1); renderRows(); }
+          }, 'Delete'))
+        )
+      )
+    );
+  }
+
+  async function saveMembers() {
+    const r = await busyTry(() => call('apiSaveAccountsMembers', members));
+    if (!r.ok) return toast(r.error.message, 'error');
+    members = r.data.members || [];
+    renderRows();
+    toast('✅ Accounts Members সেভ হয়েছে।', 'ok');
+  }
+
+  if (!members.length) members.push({ id: '', name: '', designation: '', dept: '' });
+  renderRows();
+
+  root.append(
+    h('div', { class: 'note ok' }, 'এখানে যুক্ত করা মেম্বারদের নাম View Account Sheet-এর নিচে বামদিকে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।'),
+    h('div', { class: 'toolbar' },
+      h('button', {
+        type: 'button', class: 'btn ghost',
+        onclick: () => { members.push({ id: '', name: '', designation: '', dept: '' }); renderRows(); }
+      }, '+ Add Member'),
+      h('button', { type: 'button', class: 'btn', onclick: saveMembers }, '💾 Save Members')
+    ),
+    h('div', { class: 'acc-box' },
+      h('table', { class: 'acc-tbl' },
+        h('thead', null, h('tr', null, ['Sl', 'Name of member', 'Designation', 'Department/School', 'Action'].map(x => h('th', null, x)))),
+        tbody
+      )
+    )
+  );
+}
+
+/* 4. Cashier -> Edit Allotment (৭টি জোনের Candidate, CWSN, Teacher ডাটাবেস থেকে অটো-ফিল) */
+async function pageAllotmentEdit() {
+  const root = h('div', { class: 'acc-wrap' });
+  setMain(root, 'Edit Allotment');
+
+  const d = await busy(() => call('apiGetAccountsData'));
+  if (!d) return;
+  if (!d.canEdit) {
+    root.append(h('div', { class: 'note bad' }, 'শুধুমাত্র Cashier Allotment Sheet এডিট করতে পারবেন।'));
+    return;
+  }
+
+  let rows = (d.allotment || []).map(x => ({ ...x }));
+  const tbody = h('tbody');
+  const totRowCells = [h('td'), h('td'), h('td'), h('td'), h('td'), h('td')];
+
+  function updateTotals() {
+    let sCand = 0, sCwsn = 0, sTot = 0, sTeach = 0, sTif = 0, sMeal = 0;
+    rows.forEach(r => {
+      const c = Number(r.candidate || 0);
+      const w = Number(r.cwsn || 0);
+      sCand += c;
+      sCwsn += w;
+      sTot += (c + w);
+      sTeach += Number(r.teacher || 0);
+      sTif += Number(r.tiffin || 0);
+      sMeal += Number(r.mealCoupon || 0);
+    });
+    const vals = [sCand, sCwsn, sTot, sTeach, sTif, sMeal];
+    vals.forEach((v, i) => {
+      totRowCells[i].textContent = v;
+      totRowCells[i].className = 'ctr';
+    });
+  }
+
+  function renderTable() {
+    tbody.replaceChildren(
+      ...rows.map((r, idx) => {
+        const totVal = (r.candidate === '' && r.cwsn === '') ? '0' : (Number(r.candidate || 0) + Number(r.cwsn || 0));
+        const totCell = h('td', { class: 'ctr', style: { fontWeight: '800', background: '#F0FDF4', color: '#0F3D2B' } }, totVal);
+
+        const numInp = (field, onAfter) => h('input', {
+          type: 'number',
+          value: r[field] === '' || r[field] == null ? '' : r[field],
+          style: { textAlign: 'center' },
+          oninput: e => {
+            r[field] = e.target.value === '' ? '' : Number(e.target.value);
+            if (onAfter) onAfter();
+            updateTotals();
+          }
+        });
+
+        const candCell = r.isAutoZone
+          ? h('td', { class: 'auto-cell', title: 'Auto-filled from Circle List' }, r.candidate)
+          : h('td', null, numInp('candidate', () => { totCell.textContent = Number(r.candidate || 0) + Number(r.cwsn || 0); }));
+
+        const cwsnCell = r.isAutoZone
+          ? h('td', { class: 'auto-cell', title: 'Auto-filled from CWSN List' }, r.cwsn)
+          : h('td', null, numInp('cwsn', () => { totCell.textContent = Number(r.candidate || 0) + Number(r.cwsn || 0); }));
+
+        const teachCell = r.isAutoZone
+          ? h('td', { class: 'auto-cell', title: 'Auto-filled from Teachers List' }, r.teacher)
+          : h('td', null, numInp('teacher'));
+
+        const zoneCell = r.isAutoZone
+          ? h('td', { style: { fontWeight: '700', background: '#F8FAFC' } }, r.zoneName)
+          : h('td', null, h('input', { value: r.zoneName || '', oninput: e => { r.zoneName = e.target.value; } }));
+
+        return h('tr', null,
+          h('td', { class: 'ctr' }, idx + 1),
+          zoneCell,
+          candCell,
+          cwsnCell,
+          totCell,
+          teachCell,
+          h('td', null, numInp('tiffin')),
+          h('td', null, numInp('mealCoupon'))
+        );
+      })
+    );
+    updateTotals();
+  }
+
+  async function saveAllotment() {
+    const r = await busyTry(() => call('apiSaveAllotmentData', rows));
+    if (!r.ok) return toast(r.error.message, 'error');
+    rows = r.data.allotment || [];
+    renderTable();
+    toast('✅ Allotment Sheet সফলভাবে সেভ ও আপডেট হয়েছে।', 'ok');
+  }
+
+  renderTable();
+
+  root.append(
+    h('div', { class: 'note ok' }, '৭টি জোনের No of Candidate, No of CWSN এবং No of Teacher ডাটাবেস থেকে স্বয়ংক্রিয়ভাবে যুক্ত হয়েছে। আপনি Tiffin ও Meal Coupon এবং নিচের সারিগুলো এডিট করে Save করুন।'),
+    h('div', { class: 'toolbar' },
+      h('button', { type: 'button', class: 'btn', onclick: saveAllotment }, '💾 Save & Update Allotment'),
+      h('button', {
+        type: 'button', class: 'btn ghost',
+        onclick: () => { rows.push({ zoneName: '', isAutoZone: false, candidate: '', cwsn: '', teacher: '', tiffin: '', mealCoupon: '' }); renderTable(); }
+      }, '+ Add Row')
+    ),
+    h('div', { class: 'acc-box' },
+      h('div', { class: 'acc-box-head allot' }, '📋 ALLOTMENT TABLE (Auto Candidate, CWSN & Teacher from Database)'),
+      h('div', { style: { overflowX: 'auto' } },
+        h('table', { class: 'acc-tbl' },
+          h('thead', null, h('tr', null, [
+            'Sl', 'Name of Zone', 'No of Candidate', 'No of CWSN',
+            'Total candidate', 'No of Teacher', 'No of allotted Tiffin', 'No of allotted meal coupon'
+          ].map(x => h('th', null, x)))),
+          tbody,
+          h('tfoot', null, h('tr', { class: 'tot-row' },
+            h('td', { colspan: 2, style: { textAlign: 'right' } }, 'TOTAL ='),
+            ...totRowCells
+          ))
+        )
+      )
+    )
+  );
+}
+
+/* 5. All Roles (except Public) -> View Allotment Sheet + Print/PDF/Excel */
+async function pageAllotmentView() {
+  const root = h('div', { class: 'acc-wrap' });
+  setMain(root, 'Allotment Sheet');
+
+  const d = await busy(() => call('apiGetAccountsData'));
+  if (!d) return;
+
+  const rows = d.allotment || [];
+  let sCand = 0, sCwsn = 0, sTot = 0, sTeach = 0, sTif = 0, sMeal = 0;
+
+  const cols = ['Sl', 'Name of Zone', 'No of Candidate', 'No of CWSN', 'Total candidate', 'No of Teacher', 'No of allotted Tiffin', 'No of allotted meal coupon'];
+  const exportRows = rows.map((r, i) => {
+    const c = Number(r.candidate || 0);
+    const w = Number(r.cwsn || 0);
+    const tot = (r.candidate === '' && r.cwsn === '') ? '' : (c + w);
+    sCand += c; sCwsn += w; sTot += (c + w);
+    sTeach += Number(r.teacher || 0); sTif += Number(r.tiffin || 0); sMeal += Number(r.mealCoupon || 0);
+    return [i + 1, r.zoneName, r.candidate, r.cwsn, tot, r.teacher, r.tiffin, r.mealCoupon];
+  });
+  exportRows.push(['', 'TOTAL', sCand, sCwsn, sTot, sTeach, sTif, sMeal]);
+
+  function printAllotment() {
+    const trHtml = exportRows.map((r, i) => {
+      const isTot = i === exportRows.length - 1;
+      const tag = isTot ? 'th' : 'td';
+      return '<tr>' + r.map((v, ci) =>
+        '<' + tag + ' style="text-align:' + (ci === 1 ? 'left' : 'center') + ';">' + (v === '' || v == null ? '' : v) + '</' + tag + '>'
+      ).join('') + '</tr>';
+    }).join('');
+
+    const css =
+      '@page { size: A4 landscape; margin: 8mm; }' +
+      'body { font-family: Arial, sans-serif; margin: 0; color: #111827; }' +
+      'h2 { text-align: center; margin: 0 0 2px; color: #0F3D2B; }' +
+      'p { text-align: center; margin: 0 0 10px; font-weight: 700; }' +
+      'table { width: 100%; border-collapse: collapse; font-size: 10pt; }' +
+      'th, td { border: 1px solid #334155; padding: 6px 8px; }' +
+      'th { background: #E2E8F0; font-weight: 800; }';
+
+    const w = window.open('', '_blank');
+    w.document.open();
+    w.document.write(
+      '<!doctype html><html><head><title>Allotment Sheet 2026</title><style>' + css + '</style></head><body>' +
+      '<h2>KHANAKUL WEST CIRCLE ANNUAL SPORTS - 2026</h2>' +
+      '<p>ALLOTMENT SHEET (TIFFIN & MEAL COUPON)</p>' +
+      '<table><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + trHtml + '</tbody></table>' +
+      '</body></html>'
+    );
+    w.document.close();
+    w.focus();
+    setTimeout(() => { w.print(); }, 400);
+  }
+
+  root.append(
+    h('div', { class: 'toolbar' },
+      h('button', { type: 'button', class: 'btn small', onclick: printAllotment }, '🖨️ Print'),
+      makePdfBtn(() => exportArchivePDF('KHANAKUL WEST CIRCLE SPORTS 2026 - ALLOTMENT', 'Zone & Committee Tiffin / Meal Coupon Allotment', cols, exportRows, 'Circle_Sports_2026_Allotment', true)),
+      h('button', { type: 'button', class: 'btn small btn-excel', onclick: () => exportArchiveExcel('KHANAKUL WEST CIRCLE SPORTS 2026 - ALLOTMENT', 'Zone & Committee Tiffin / Meal Coupon Allotment', cols, exportRows, 'Circle_Sports_2026_Allotment') }, 'Excel')
+    ),
+    h('div', { class: 'acc-box' },
+      h('div', { class: 'acc-box-head allot' }, '📋 ALLOTMENT SHEET'),
+      h('div', { style: { overflowX: 'auto' } },
+        h('table', { class: 'acc-tbl' },
+          h('thead', null, h('tr', null, cols.map(c => h('th', null, c)))),
+          h('tbody', null,
+            rows.map((r, i) => {
+              const tot = (r.candidate === '' && r.cwsn === '') ? '' : (Number(r.candidate || 0) + Number(r.cwsn || 0));
+              return h('tr', null,
+                h('td', { class: 'ctr' }, i + 1),
+                h('td', { style: { fontWeight: '700' } }, r.zoneName),
+                h('td', { class: 'ctr' }, r.candidate),
+                h('td', { class: 'ctr' }, r.cwsn),
+                h('td', { class: 'ctr', style: { fontWeight: '800', background: '#F0FDF4' } }, tot),
+                h('td', { class: 'ctr' }, r.teacher),
+                h('td', { class: 'ctr' }, r.tiffin),
+                h('td', { class: 'ctr' }, r.mealCoupon)
+              );
+            })
+          ),
+          h('tfoot', null, h('tr', { class: 'tot-row' },
+            h('td', { colspan: 2, style: { textAlign: 'right' } }, 'TOTAL ='),
+            h('td', { class: 'ctr' }, sCand),
+            h('td', { class: 'ctr' }, sCwsn),
+            h('td', { class: 'ctr' }, sTot),
+            h('td', { class: 'ctr' }, sTeach),
+            h('td', { class: 'ctr' }, sTif),
+            h('td', { class: 'ctr' }, sMeal)
+          ))
+        )
+      )
+    )
+  );
+}
 const PAGES = {
   'dashboard': pageDashboard, 'archive': pageArchive, 'list.create': pageCreateList, 'list.zone': pageZoneList,
   'student.code': pageStudentCode,
@@ -8311,8 +9047,13 @@ const PAGES = {
   'result.create.district': pageResultCreate('district'),
   'result.create.state': pageResultCreate('state'),
   'lock.list.school': pageLock('list.school'), 'lock.list.zone': pageLock('list.zone'), 'lock.list.circle': pageLock('list.circle'), 'lock.result.zone': pageLock('result.zone'),
-  'certificates': pageCerts, 'teachers': pageTeachers, 'update': pageUpdate, 'venue': pageVenue, 'admins': pageAdmins, 'subhechha': pageSubhechha, 'sheet.open': pageSheet
-};
+  'certificates': pageCerts, 'teachers': pageTeachers, 'update': pageUpdate, 'venue': pageVenue, 'admins': pageAdmins, 'subhechha': pageSubhechha, 'sheet.open': pageSheet,
+'accounts.edit': pageAccountsEdit,
+  'accounts.view': pageAccountsView,
+  'accounts.members': pageAccountsMembers,
+  'allotment.edit': pageAllotmentEdit,
+  'allotment.view': pageAllotmentView
+ };
 
 // মেনুবার (#side) এবং ৩-লাইন বাটনের (#burger) বাইরে টাচ করলে মেনু বন্ধ করার কোড
 document.addEventListener('click', function (e) {
