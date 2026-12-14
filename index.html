@@ -122,7 +122,12 @@ input::placeholder{color:#A3AFA8}
 /* Instant validation error state */
 .inp-err{border-color:#DC2626!important;background:#FEF2F2!important;box-shadow:0 0 0 2px rgba(220,38,38,.18)!important}
 /* Printable Certificates */
-.cert-page{page-break-after:always;break-after:page;box-sizing:border-box;background:#fff;color:#111}
+.cert-page{
+  page-break-after:always;break-after:page;box-sizing:border-box;background:#fff;color:#111;
+  font-variant-numeric:lining-nums !important;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+.cert-page *{font-variant-numeric:lining-nums !important}
 .cert-page:last-child{page-break-after:auto;break-after:auto}
 .cert-zone{
   width:297mm;height:209mm;padding:12mm;display:flex;align-items:stretch;justify-content:stretch;
@@ -135,11 +140,11 @@ input::placeholder{color:#A3AFA8}
 .cert-zone .cz-top{font-size:15pt;font-weight:700;color:#0F3D2B;letter-spacing:.05em}
 .cert-zone .cz-sub{font-size:12pt;color:#1F6B4A;margin-top:4px;font-weight:600}
 .cert-zone .cz-title{font-size:26pt;font-weight:700;color:#B8860B;letter-spacing:.1em;margin:10px 0 6px}
-.cert-zone .cz-body{font-size:14pt;line-height:1.95;color:#14201A;margin:6px 0}
-.cert-zone .cz-name{font-size:21pt;font-weight:700;color:#0F3D2B;border-bottom:1.5px dotted #1F6B4A;padding:0 12px}
-.cert-zone .cz-val{font-weight:700;color:#14201A;border-bottom:1px dotted #666;padding:0 8px}
-.cert-zone .cz-meta{font-size:11.5pt;color:#333;margin-top:6px}
-.cert-zone .cz-sigs{display:flex;justify-content:space-between;padding:0 14mm;margin-top:14mm;font-size:11.5pt;color:#222}
+.cert-zone .cz-body{font-size:14pt;line-height:2.1 !important;font-style:italic;color:#14201A;margin:6px 0}
+.cert-zone .cz-name{font-size:21pt;font-weight:700;font-style:normal !important;color:#0F3D2B;border-bottom:1.5px dotted #1F6B4A;padding:0 12px}
+.cert-zone .cz-val{font-weight:700;font-style:normal !important;color:#14201A;border-bottom:1px dotted #666;padding:0 8px}
+.cert-zone .cz-meta{font-size:11.5pt;font-style:normal;color:#333;margin-top:6px}
+.cert-zone .cz-sigs{display:flex;justify-content:space-between;padding:0 14mm;margin-top:14mm;font-size:11.5pt;font-style:normal;color:#222}
 .cert-zone .cz-sig{width:68mm;border-top:1px solid #333;padding-top:4px;text-align:center}
 .cert-circle{
   width:297mm;height:209mm;position:relative;overflow:hidden;
@@ -151,6 +156,19 @@ input::placeholder{color:#A3AFA8}
 }
 .cert-circle .cc-layer{
   position:relative;z-index:1;width:100%;height:100%;
+}
+.cert-circle .cc-layer > div:not(:last-child){
+  line-height:1.55 !important;
+  font-style:italic !important;
+  display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 5px;
+}
+.cert-circle .cc-layer > div:not(:last-child) span{
+  font-style:italic !important;
+}
+.cert-circle .cc-layer strong,
+.cert-circle .cc-layer b{
+  font-style:normal !important;
+  font-weight:700 !important;
 }
 tr.cert-printed td { background: #F0FDF4; }
 .p-badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 99px; background: #DCFCE7; color: #166534; font-weight: 600; margin-left: 5px; }
