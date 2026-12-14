@@ -162,9 +162,14 @@ input::placeholder{color:#A3AFA8}
   font-style:italic !important;
   display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 5px;
 }
-.cert-circle .cc-layer > div:not(:last-child) span{
+.cert-circle .cc-layer > div:not(:last-child){
+  line-height:1.55 !important;
   font-style:italic !important;
+  display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 5px;
 }
+/* ডেটা ভ্যালুগুলো (যেগুলোতে আলাদা রঙ বা বোল্ড স্টাইল দেওয়া আছে) সোজা ও বোল্ড থাকবে */
+.cert-circle .cc-layer > div:not(:last-child) span[style*="color"],
+.cert-circle .cc-layer > div:not(:last-child) span[style*="weight"],
 .cert-circle .cc-layer strong,
 .cert-circle .cc-layer b{
   font-style:normal !important;
