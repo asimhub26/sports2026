@@ -8544,7 +8544,7 @@ async function pageAccountsEdit() {
 /* 2. All Roles (except Public) -> View Account Sheet + Export (A4 Portrait & Heading Wrap) + Left-side Accounts Members */
 async function pageAccountsView() {
   const root = h('div', { class: 'acc-wrap' });
-  setMain(root, 'Accounts Sheet <p> Accounts may differ, Detail will publish officially later</p>');
+  setMain(root, 'Accounts Sheet <p> Accounts may differ, Detail will publish officially later<p>');
 
   const d = await busy(() => call('apiGetAccountsData'));
   if (!d) return;
