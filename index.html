@@ -163,17 +163,28 @@ input::placeholder{color:#A3AFA8}
   display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 5px;
 }
 .cert-circle .cc-layer > div:not(:last-child){
-  line-height:1.55 !important;
-  font-style:italic !important;
-  display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 5px;
+  line-height: 1.55 !important;
+  font-style: italic !important;
+  font-weight: 400 !important;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
 }
-/* ডেটা ভ্যালুগুলো (যেগুলোতে আলাদা রঙ বা বোল্ড স্টাইল দেওয়া আছে) সোজা ও বোল্ড থাকবে */
-.cert-circle .cc-layer > div:not(:last-child) span[style*="color"],
-.cert-circle .cc-layer > div:not(:last-child) span[style*="weight"],
+/* সাধারণ স্ট্যাটিক শব্দগুলো (যেগুলো Bold নয়) অবশ্যই Italic থাকবে */
+.cert-circle .cc-layer > div:not(:last-child) span{
+  font-style: italic !important;
+}
+/* শুধুমাত্র ডেটা ভ্যালুগুলো (যেগুলো Bold বা 700/800 weight বা <strong>) সোজা ও বোল্ড থাকবে */
+.cert-circle .cc-layer > div:not(:last-child) span[style*="700"],
+.cert-circle .cc-layer > div:not(:last-child) span[style*="800"],
+.cert-circle .cc-layer > div:not(:last-child) span[style*="bold"],
 .cert-circle .cc-layer strong,
 .cert-circle .cc-layer b{
-  font-style:normal !important;
-  font-weight:700 !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  font-variant-numeric: lining-nums !important;
 }
 tr.cert-printed td { background: #F0FDF4; }
 .p-badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 99px; background: #DCFCE7; color: #166534; font-weight: 600; margin-left: 5px; }
