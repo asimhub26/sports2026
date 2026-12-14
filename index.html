@@ -8345,7 +8345,10 @@ async function pageUpdate() {
 
       table.acc-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
       table.acc-tbl th, table.acc-tbl td { border: 1px solid #CBD5E1; padding: 7px 8px; vertical-align: middle; }
-      table.acc-tbl th { background: #F1F5F9; font-weight: 800; text-align: center; color: #0F172A; }
+      table.acc-tbl th {
+        background: #F1F5F9; font-weight: 800; text-align: center; color: #0F172A;
+        white-space: normal; word-wrap: break-word; overflow-wrap: break-word; line-height: 1.25;
+      }
       table.acc-tbl td.num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
       table.acc-tbl td.ctr { text-align: center; }
       table.acc-tbl td.auto-cell { background: #F1F5F9; font-weight: 700; color: #0F3D2B; text-align: center; }
@@ -8538,7 +8541,7 @@ async function pageAccountsEdit() {
   );
 }
 
-/* 2. All Roles (except Public) -> View Account Sheet + Export + Left-side Accounts Members */
+/* 2. All Roles (except Public) -> View Account Sheet + Export (A4 Portrait & Heading Wrap) + Left-side Accounts Members */
 async function pageAccountsView() {
   const root = h('div', { class: 'acc-wrap' });
   setMain(root, 'Accounts Sheet');
@@ -8628,50 +8631,52 @@ async function pageAccountsView() {
       rows.push(['---', 'ACCOUNTS MEMBERS', '---', '---', '---', '---', '---']);
       members.forEach(m => rows.push([m.name, m.designation, m.dept, '', '', '', '']));
     }
-    exportArchivePDF('KHANAKUL WEST CIRCLE SPORTS 2026 - ACCOUNTS', 'Total Receipt: ' + totRec + ' | Total Expenditure: ' + totExp + ' | Balance: ' + bal, cols, rows, 'Circle_Sports_2026_Accounts', true);
+    // false = A4 Portrait
+    exportArchivePDF('KHANAKUL WEST CIRCLE SPORTS 2026 - ACCOUNTS', 'Total Receipt: ' + totRec + ' | Total Expenditure: ' + totExp + ' | Balance: ' + bal, cols, rows, 'Circle_Sports_2026_Accounts', false);
   }
 
   function printAccountsSheet() {
     const recHtml = receipts.map((r, i) =>
-      '<tr><td>' + (i + 1) + '</td><td>' + fmtDateDisplay(r.date) + '</td><td style="text-align:left;">' + r.source + '</td><td style="text-align:left;">' + r.purpose + '</td><td style="text-align:right;">' + fmtMoney(r.amount) + '</td></tr>'
+      '<tr><td class="ctr">' + (i + 1) + '</td><td class="ctr">' + fmtDateDisplay(r.date) + '</td><td>' + r.source + '</td><td>' + r.purpose + '</td><td class="num">' + fmtMoney(r.amount) + '</td></tr>'
     ).join('');
     const expHtml = expenditures.map((e, i) =>
-      '<tr><td>' + (i + 1) + '</td><td>' + fmtDateDisplay(e.date) + '</td><td style="text-align:left;">' + e.item + '</td><td style="text-align:left;">' + e.purpose + '</td><td style="text-align:left;">' + e.payTo + '</td><td style="text-align:right;">' + fmtMoney(e.amount) + '</td></tr>'
+      '<tr><td class="ctr">' + (i + 1) + '</td><td class="ctr">' + fmtDateDisplay(e.date) + '</td><td>' + e.item + '</td><td>' + e.purpose + '</td><td>' + e.payTo + '</td><td class="num">' + fmtMoney(e.amount) + '</td></tr>'
     ).join('');
     const memHtml = members.length
       ? '<div class="mem-box"><strong>Accounts Committee Members:</strong><ul>' +
         members.map(m => '<li><b>' + m.name + '</b> — ' + m.designation + (m.dept ? ' (' + m.dept + ')' : '') + '</li>').join('') +
         '</ul></div>'
-      : '';
+      : '<div></div>';
 
     const css =
-      '@page { size: A4 landscape; margin: 8mm; }' +
+      '@page { size: A4 portrait; margin: 10mm; }' +
       'body { font-family: Arial, sans-serif; margin: 0; color: #111827; font-size: 9.5pt; }' +
-      'h2 { text-align: center; margin: 0 0 2px; color: #0F3D2B; }' +
-      'p.sub { text-align: center; margin: 0 0 8px; font-weight: 700; }' +
-      '.grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 10px; align-items: start; }' +
-      'table { width: 100%; border-collapse: collapse; }' +
-      'th, td { border: 1px solid #334155; padding: 4px 6px; }' +
-      'th { background: #E2E8F0; }' +
-      '.foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 14px; gap: 20px; }' +
-      '.mem-box { border: 1px solid #64748B; padding: 8px 12px; border-radius: 6px; max-width: 55%; }' +
+      'h2 { text-align: center; margin: 0 0 2px; color: #0F3D2B; font-size: 13pt; }' +
+      'p.sub { text-align: center; margin: 0 0 12px; font-weight: 700; font-size: 10pt; }' +
+      '.sec-title { font-weight: 800; font-size: 10pt; margin: 10px 0 4px; color: #0F3D2B; }' +
+      'table { width: 100%; border-collapse: collapse; margin-bottom: 10px; table-layout: fixed; }' +
+      'th, td { border: 1px solid #334155; padding: 5px 6px; word-wrap: break-word; overflow-wrap: break-word; }' +
+      'th { background: #E2E8F0; font-weight: 800; text-align: center; white-space: normal; line-height: 1.25; }' +
+      '.ctr { text-align: center; } .num { text-align: right; font-weight: 700; }' +
+      '.foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 14px; gap: 16px; page-break-inside: avoid; }' +
+      '.mem-box { border: 1px solid #64748B; padding: 8px 12px; border-radius: 6px; width: 54%; }' +
       '.mem-box ul { margin: 4px 0 0 16px; padding: 0; }' +
-      '.sum-box { border: 1.5px solid #0F3D2B; padding: 8px 14px; border-radius: 6px; font-weight: 700; line-height: 1.7; }';
+      '.sum-box { border: 1.5px solid #0F3D2B; padding: 8px 14px; border-radius: 6px; font-weight: 700; line-height: 1.75; width: 42%; }';
 
     const w = window.open('', '_blank');
     w.document.open();
     w.document.write(
-      '<!doctype html><html><head><title>Accounts Sheet 2026</title><style>' + css + '</style></head><body>' +
+      '<!doctype html><html><head><title>Accounts Sheet 2026 (A4 Portrait)</title><style>' + css + '</style></head><body>' +
       '<h2>KHANAKUL WEST CIRCLE ANNUAL SPORTS - 2026</h2>' +
       '<p class="sub">ACCOUNTS STATEMENT (DATE-WISE RECEIPT & EXPENDITURE)</p>' +
-      '<div class="grid">' +
-        '<div><table><thead><tr><th colspan="5">RECEIPT</th></tr><tr><th>Sl</th><th>Date</th><th>Source</th><th>Purpose</th><th>Amount</th></tr></thead><tbody>' +
-        recHtml + '<tr><th colspan="4" style="text-align:right;">Total Receipt</th><th style="text-align:right;">' + fmtMoney(totRec) + '</th></tr></tbody></table></div>' +
-        '<div><table><thead><tr><th colspan="6">EXPENDITURE</th></tr><tr><th>Sl</th><th>Date</th><th>Item</th><th>Purpose</th><th>Pay to</th><th>Amount</th></tr></thead><tbody>' +
-        expHtml + '<tr><th colspan="5" style="text-align:right;">Total Expenditure</th><th style="text-align:right;">' + fmtMoney(totExp) + '</th></tr></tbody></table></div>' +
-      '</div>' +
+      '<div class="sec-title">1. RECEIPT STATEMENT</div>' +
+      '<table><thead><tr><th style="width:7%;">Sl</th><th style="width:16%;">Date</th><th style="width:30%;">Source</th><th style="width:27%;">Purpose</th><th style="width:20%;">Amount</th></tr></thead><tbody>' +
+      recHtml + '<tr><th colspan="4" style="text-align:right;">Total Receipt =</th><th class="num">' + fmtMoney(totRec) + '</th></tr></tbody></table>' +
+      '<div class="sec-title">2. EXPENDITURE STATEMENT</div>' +
+      '<table><thead><tr><th style="width:6%;">Sl</th><th style="width:14%;">Date</th><th style="width:22%;">Item</th><th style="width:20%;">Purpose (If any)</th><th style="width:20%;">Pay to</th><th style="width:18%;">Amount</th></tr></thead><tbody>' +
+      expHtml + '<tr><th colspan="5" style="text-align:right;">Total Expenditure =</th><th class="num">' + fmtMoney(totExp) + '</th></tr></tbody></table>' +
       '<div class="foot">' + memHtml +
-        '<div class="sum-box">Total Receipt: ' + fmtMoney(totRec) + '<br>Total Expenditure: ' + fmtMoney(totExp) + '<br>Balance: ' + fmtMoney(bal) + '</div>' +
+        '<div class="sum-box">Total Receipt: ' + fmtMoney(totRec) + '<br>Total Expenditure: ' + fmtMoney(totExp) + '<br>Net Balance: ' + fmtMoney(bal) + '</div>' +
       '</div>' +
       '</body></html>'
     );
@@ -8685,7 +8690,7 @@ async function pageAccountsView() {
   const bar = h('div', { class: 'toolbar' },
     h('label', null, 'Filter by Date:'),
     h('input', { type: 'date', onchange: e => { dateFilter = e.target.value; renderFiltered(); } }),
-    h('button', { type: 'button', class: 'btn small', onclick: printAccountsSheet }, '🖨️ Print'),
+    h('button', { type: 'button', class: 'btn small', onclick: printAccountsSheet }, '🖨️ Print (A4 Portrait)'),
     makePdfBtn(exportAccountsPdf),
     h('button', { type: 'button', class: 'btn small btn-excel', onclick: exportAccountsExcel }, 'Excel')
   );
@@ -8746,7 +8751,7 @@ async function pageAccountsView() {
   );
 }
 
-/* 3. Cashier -> Accounts members (Add, Edit, Save) */
+/* 3. Cashier -> Accounts members (Add, Edit, Save & Print A4 Portrait) */
 async function pageAccountsMembers() {
   const root = h('div', { class: 'acc-wrap' });
   setMain(root, 'Accounts Members');
@@ -8786,6 +8791,34 @@ async function pageAccountsMembers() {
     toast('✅ Accounts Members সেভ হয়েছে।', 'ok');
   }
 
+  function printMembersPortrait() {
+    const valid = members.filter(m => String(m.name || '').trim());
+    const rowsHtml = valid.map((m, idx) =>
+      '<tr><td style="text-align:center;">' + (idx + 1) + '</td><td>' + (m.name || '') + '</td><td>' + (m.designation || '') + '</td><td>' + (m.dept || '') + '</td></tr>'
+    ).join('');
+    const css =
+      '@page { size: A4 portrait; margin: 10mm; }' +
+      'body { font-family: Arial, sans-serif; margin: 0; color: #111827; font-size: 10pt; }' +
+      'h2 { text-align: center; margin: 0 0 2px; color: #0F3D2B; }' +
+      'p { text-align: center; margin: 0 0 12px; font-weight: 700; }' +
+      'table { width: 100%; border-collapse: collapse; }' +
+      'th, td { border: 1px solid #334155; padding: 6px 8px; }' +
+      'th { background: #E2E8F0; font-weight: 800; text-align: center; white-space: normal; word-wrap: break-word; }';
+
+    const w = window.open('', '_blank');
+    w.document.open();
+    w.document.write(
+      '<!doctype html><html><head><title>Accounts Committee Members</title><style>' + css + '</style></head><body>' +
+      '<h2>KHANAKUL WEST CIRCLE ANNUAL SPORTS - 2026</h2>' +
+      '<p>ACCOUNTS COMMITTEE MEMBERS</p>' +
+      '<table><thead><tr><th style="width:10%;">Sl</th><th style="width:32%;">Name of member</th><th style="width:26%;">Designation</th><th style="width:32%;">Department / School</th></tr></thead><tbody>' +
+      rowsHtml + '</tbody></table></body></html>'
+    );
+    w.document.close();
+    w.focus();
+    setTimeout(() => { w.print(); }, 400);
+  }
+
   if (!members.length) members.push({ id: '', name: '', designation: '', dept: '' });
   renderRows();
 
@@ -8796,7 +8829,8 @@ async function pageAccountsMembers() {
         type: 'button', class: 'btn ghost',
         onclick: () => { members.push({ id: '', name: '', designation: '', dept: '' }); renderRows(); }
       }, '+ Add Member'),
-      h('button', { type: 'button', class: 'btn', onclick: saveMembers }, '💾 Save Members')
+      h('button', { type: 'button', class: 'btn', onclick: saveMembers }, '💾 Save Members'),
+      h('button', { type: 'button', class: 'btn small', onclick: printMembersPortrait }, '🖨️ Print (A4 Portrait)')
     ),
     h('div', { class: 'acc-box' },
       h('table', { class: 'acc-tbl' },
@@ -8928,7 +8962,7 @@ async function pageAllotmentEdit() {
   );
 }
 
-/* 5. All Roles (except Public) -> View Allotment Sheet + Print/PDF/Excel */
+/* 5. All Roles (except Public) -> View Allotment Sheet + Print/PDF (A4 Portrait & Heading Wrap)/Excel */
 async function pageAllotmentView() {
   const root = h('div', { class: 'acc-wrap' });
   setMain(root, 'Allotment Sheet');
@@ -8951,30 +8985,35 @@ async function pageAllotmentView() {
   exportRows.push(['', 'TOTAL', sCand, sCwsn, sTot, sTeach, sTif, sMeal]);
 
   function printAllotment() {
+    const colWidths = ['6%', '22%', '11%', '10%', '12%', '11%', '14%', '14%'];
+    const thHtml = cols.map((c, idx) =>
+      '<th style="width:' + colWidths[idx] + '; white-space:normal; word-wrap:break-word; line-height:1.25;">' + c + '</th>'
+    ).join('');
+
     const trHtml = exportRows.map((r, i) => {
       const isTot = i === exportRows.length - 1;
       const tag = isTot ? 'th' : 'td';
       return '<tr>' + r.map((v, ci) =>
-        '<' + tag + ' style="text-align:' + (ci === 1 ? 'left' : 'center') + ';">' + (v === '' || v == null ? '' : v) + '</' + tag + '>'
+        '<' + tag + ' style="text-align:' + (ci === 1 ? 'left' : 'center') + '; font-weight:' + (ci === 1 || ci === 4 || isTot ? '700' : '400') + ';">' + (v === '' || v == null ? '' : v) + '</' + tag + '>'
       ).join('') + '</tr>';
     }).join('');
 
     const css =
-      '@page { size: A4 landscape; margin: 8mm; }' +
-      'body { font-family: Arial, sans-serif; margin: 0; color: #111827; }' +
-      'h2 { text-align: center; margin: 0 0 2px; color: #0F3D2B; }' +
-      'p { text-align: center; margin: 0 0 10px; font-weight: 700; }' +
-      'table { width: 100%; border-collapse: collapse; font-size: 10pt; }' +
-      'th, td { border: 1px solid #334155; padding: 6px 8px; }' +
-      'th { background: #E2E8F0; font-weight: 800; }';
+      '@page { size: A4 portrait; margin: 10mm; }' +
+      'body { font-family: Arial, sans-serif; margin: 0; color: #111827; font-size: 9.5pt; }' +
+      'h2 { text-align: center; margin: 0 0 2px; color: #0F3D2B; font-size: 13pt; }' +
+      'p { text-align: center; margin: 0 0 12px; font-weight: 700; font-size: 10pt; }' +
+      'table { width: 100%; border-collapse: collapse; table-layout: fixed; }' +
+      'th, td { border: 1px solid #334155; padding: 6px 5px; word-wrap: break-word; overflow-wrap: break-word; }' +
+      'th { background: #E2E8F0; font-weight: 800; text-align: center; }';
 
     const w = window.open('', '_blank');
     w.document.open();
     w.document.write(
-      '<!doctype html><html><head><title>Allotment Sheet 2026</title><style>' + css + '</style></head><body>' +
+      '<!doctype html><html><head><title>Allotment Sheet 2026 (A4 Portrait)</title><style>' + css + '</style></head><body>' +
       '<h2>KHANAKUL WEST CIRCLE ANNUAL SPORTS - 2026</h2>' +
       '<p>ALLOTMENT SHEET (TIFFIN & MEAL COUPON)</p>' +
-      '<table><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + trHtml + '</tbody></table>' +
+      '<table><thead><tr>' + thHtml + '</tr></thead><tbody>' + trHtml + '</tbody></table>' +
       '</body></html>'
     );
     w.document.close();
@@ -8984,8 +9023,8 @@ async function pageAllotmentView() {
 
   root.append(
     h('div', { class: 'toolbar' },
-      h('button', { type: 'button', class: 'btn small', onclick: printAllotment }, '🖨️ Print'),
-      makePdfBtn(() => exportArchivePDF('KHANAKUL WEST CIRCLE SPORTS 2026 - ALLOTMENT', 'Zone & Committee Tiffin / Meal Coupon Allotment', cols, exportRows, 'Circle_Sports_2026_Allotment', true)),
+      h('button', { type: 'button', class: 'btn small', onclick: printAllotment }, '🖨️ Print (A4 Portrait)'),
+      makePdfBtn(() => exportArchivePDF('KHANAKUL WEST CIRCLE SPORTS 2026 - ALLOTMENT', 'Zone & Committee Tiffin / Meal Coupon Allotment', cols, exportRows, 'Circle_Sports_2026_Allotment', false)),
       h('button', { type: 'button', class: 'btn small btn-excel', onclick: () => exportArchiveExcel('KHANAKUL WEST CIRCLE SPORTS 2026 - ALLOTMENT', 'Zone & Committee Tiffin / Meal Coupon Allotment', cols, exportRows, 'Circle_Sports_2026_Allotment') }, 'Excel')
     ),
     h('div', { class: 'acc-box' },
@@ -9022,6 +9061,7 @@ async function pageAllotmentView() {
     )
   );
 }
+
 const PAGES = {
   'dashboard': pageDashboard, 'archive': pageArchive, 'list.create': pageCreateList, 'list.zone': pageZoneList,
   'student.code': pageStudentCode,
