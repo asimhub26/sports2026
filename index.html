@@ -8544,7 +8544,7 @@ async function pageAccountsEdit() {
 /* 2. All Roles (except Public) -> View Account Sheet + Export (A4 Portrait & Heading Wrap) + Left-side Accounts Members */
 async function pageAccountsView() {
   const root = h('div', { class: 'acc-wrap' });
-  setMain(root, 'Accounts Sheet');
+  setMain(root, 'Accounts Sheet <p> Accounts may differ, Detail will publish officially later</p>');
 
   const d = await busy(() => call('apiGetAccountsData'));
   if (!d) return;
@@ -8721,7 +8721,7 @@ async function pageAccountsView() {
     bar,
     h('div', { class: 'acc-dual-grid' },
       h('div', { class: 'acc-box' },
-        h('div', { class: 'acc-box-head rec' }, '📥 RECEIPT (Date-wise)'),
+        h('div', { class: 'acc-box-head rec' }, '📥 RECEIPT'),
         h('div', { style: { overflowX: 'auto' } },
           h('table', { class: 'acc-tbl' },
             h('thead', null, h('tr', null, ['Sl', 'Date', 'Source', 'Purpose', 'Amount'].map(x => h('th', null, x)))),
@@ -8734,7 +8734,7 @@ async function pageAccountsView() {
         )
       ),
       h('div', { class: 'acc-box' },
-        h('div', { class: 'acc-box-head exp' }, '📤 EXPENDITURE (Date-wise)'),
+        h('div', { class: 'acc-box-head exp' }, '📤 EXPENDITURE'),
         h('div', { style: { overflowX: 'auto' } },
           h('table', { class: 'acc-tbl' },
             h('thead', null, h('tr', null, ['Sl', 'Date', 'Item', 'Purpose (If any)', 'Pay to', 'Amount'].map(x => h('th', null, x)))),
