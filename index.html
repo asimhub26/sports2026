@@ -3348,7 +3348,7 @@ async function pageCwsnCertificate() {
         else { img.onload = onReady; img.onerror = onReady; }
       });
     }
-
+  }
   const bar = h('div', { class: 'toolbar' },
     select([['ALL', 'All Certificates'], ['MERIT', 'Winners Only (1st, 2nd, 3rd)'], ['PARTICIPATION', 'Participation Only']], 'ALL', v => { mode = v; renderTable(); }),
     schools.length > 1 ? select([['', 'All Schools']].concat(schools.map(sc => [sc, sc])), '', v => { schoolFilter = v; renderTable(); }) : null,
