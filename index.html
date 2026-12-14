@@ -919,10 +919,28 @@ function printModel(model) {
   });
   root.style.cssText = '';
   document.body.classList.add('printing');
-  const done = () => { document.body.classList.remove('printing'); root.replaceChildren(); window.removeEventListener('afterprint', done); };
+  const done = () => {
+    document.body.classList.remove('printing');
+    root.replaceChildren();
+    window.removeEventListener('afterprint', done);
+  };
   window.addEventListener('afterprint', done);
-  window.print();
-  setTimeout(done, 1500);
+
+  const imgs1 = Array.from(root.querySelectorAll('img'));
+  Promise.all(imgs1.map(img => new Promise(res => {
+    const finish = () => (img.decode ? img.decode().catch(() => {}).then(res) : res());
+    if (img.complete && img.naturalWidth > 0) return finish();
+    img.onload = finish;
+    img.onerror = () => {
+      const s = img.src;
+      img.onerror = res;
+      img.src = s + (s.includes('?') ? '&' : '?') + 't=' + Date.now();
+    };
+    setTimeout(res, 5000);
+  }))).then(() => {
+    window.print();
+    setTimeout(done, 3000);
+  });
 }
 
 /** Print / PDF / Excel buttons for a report. getSpec() returns the report request or null. */
@@ -6536,8 +6554,21 @@ async function pageCerts() {
       if (onDone) onDone();
     };
     window.addEventListener('afterprint', done);
-    setTimeout(() => { window.print(); }, 350);
-    setTimeout(done, 2500);
+    const certImgs = Array.from(document.querySelectorAll('.cert-page img'));
+    Promise.all(certImgs.map(img => new Promise(res => {
+      const finish = () => (img.decode ? img.decode().catch(() => {}).then(res) : res());
+      if (img.complete && img.naturalWidth > 0) return finish();
+      img.onload = finish;
+      img.onerror = () => {
+        const s = img.src;
+        img.onerror = res;
+        img.src = s + (s.includes('?') ? '&' : '?') + 't=' + Date.now();
+      };
+      setTimeout(res, 5000);
+    }))).then(() => {
+      window.print();
+      setTimeout(done, 4000);
+    });
   }
 
   async function downloadCertificatesPdf(list, lvl, zKey, labelText, onDone) {
