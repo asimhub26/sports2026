@@ -1379,8 +1379,33 @@ const setMain = (node, title) => {
 
 /* ====================== login, shell, menu, router ====================== */
 let loginOpts = null;
-const store = { get() { try { return sessionStorage.getItem('kw_token'); } catch (e) { return null; } },
-                set(v) { try { v ? sessionStorage.setItem('kw_token', v) : sessionStorage.removeItem('kw_token'); } catch (e) { /* storage not allowed: stay in memory only */ } } };
+const store = {
+  get() { try { return sessionStorage.getItem('kw_token'); } catch (e) { return null; } },
+  set(v) { try { v ? sessionStorage.setItem('kw_token', v) : sessionStorage.removeItem('kw_token'); } catch (e) {} },
+  getSessionCache() {
+    try { const raw = sessionStorage.getItem('kw_sess_cache'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  },
+  setSessionCache(obj) {
+    try { obj ? sessionStorage.setItem('kw_sess_cache', JSON.stringify(obj)) : sessionStorage.removeItem('kw_sess_cache'); } catch (e) {}
+  },
+  getPage() {
+    try {
+      return (location.hash ? decodeURIComponent(location.hash.slice(1)) : '') ||
+             sessionStorage.getItem('kw_last_page') || '';
+    } catch (e) { return ''; }
+  },
+  setPage(route) {
+    try {
+      if (route && route !== 'logout') {
+        sessionStorage.setItem('kw_last_page', route);
+        history.replaceState(null, '', '#' + encodeURIComponent(route));
+      } else {
+        sessionStorage.removeItem('kw_last_page');
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    } catch (e) {}
+  }
+};
 
 function loginError(msg) { const e = $('#loginErr'); e.textContent = msg || ''; e.hidden = !msg; }
 function markPh(sel) { sel.classList.toggle('ph', !sel.value); }
@@ -1390,7 +1415,6 @@ function fillUsernames() {
   const isPublic = type === 'Public';
   const sa = type === 'School Admin';
 
-  // Public সিলেক্ট করলে Username এবং Password ঘর লুকানো থাকবে
   const userSel = $('#lUserSel'), userTxt = $('#lUserTxt'), passEl = $('#lPass'), showBtn = $('#lShow');
   if (userSel.parentElement) userSel.parentElement.hidden = isPublic;
   if (passEl && passEl.parentElement) passEl.parentElement.hidden = isPublic;
@@ -1408,26 +1432,38 @@ function fillUsernames() {
 }
 
 async function initLogin() {
+  const saved = store.get();
+  const cachedSess = saved ? store.getSessionCache() : null;
+
+  // রিফ্রেশ করলে এক মুহূর্তের মধ্যেই ক্যাশ থেকে সেশন ও আগের পেজ ওপেন করবে
+  if (saved && cachedSess && cachedSess.profile && cachedSess.menu) {
+    startSession({ token: saved, profile: cachedSess.profile, menu: cachedSess.menu }, true);
+    api('apiGetSession', saved).then(r => {
+      S.profile = r.profile; S.menu = r.menu;
+      store.setSessionCache({ profile: r.profile, menu: r.menu });
+      renderMenu();
+    }).catch(() => sessionEnded('Session expired. Please log in again.'));
+  }
+
   try {
     loginOpts = await api('apiGetLoginOptions');
     const t = $('#lType');
     const types = Array.isArray(loginOpts.userTypes) ? [...loginOpts.userTypes] : [];
     if (!types.includes('Public')) types.push('Public');
     types.forEach(x => t.appendChild(h('option', { value: x }, x)));
-  } catch (e) { loginError(e.message); }
+  } catch (e) { if (!saved) loginError(e.message); }
 
   $('#lType').addEventListener('change', async e => {
     markPh(e.target);
     fillUsernames();
     loginError('');
-    // User Type 'Public' সিলেক্ট করা মাত্রই Username/Password ছাড়াই সরাসরি Dashboard-এ ঢুকবে
     if (e.target.value === 'Public') {
       const btn = $('#lGo');
       btn.disabled = true;
       btn.textContent = 'Opening Public View…';
       try {
         const res = await api('apiLogin', 'Public', 'Public', '');
-        startSession(res);
+        startSession(res, false);
       } catch (err) {
         loginError(err.message);
       } finally {
@@ -1460,7 +1496,7 @@ async function initLogin() {
       const btn = $('#lGo'); btn.disabled = true; btn.textContent = 'Please wait…';
       try {
         const res = await api('apiLogin', 'Public', 'Public', '');
-        startSession(res);
+        startSession(res, false);
       } catch (e) { loginError(e.message); }
       finally { btn.disabled = false; btn.textContent = 'Log in'; }
       return;
@@ -1475,20 +1511,20 @@ async function initLogin() {
     try {
       const res = await api('apiLogin', type, user, pass);
       $('#lPass').value = '';
-      startSession(res);
+      startSession(res, false);
     } catch (e) { loginError(e.message); }
     finally { btn.disabled = false; btn.textContent = 'Log in'; }
   });
 
-  const saved = store.get();
-  if (saved) {
-    try { const r = await api('apiGetSession', saved); startSession({ token: saved, profile: r.profile, menu: r.menu }); }
-    catch (e) { store.set(null); }
+  if (saved && !cachedSess) {
+    try {
+      const r = await api('apiGetSession', saved);
+      startSession({ token: saved, profile: r.profile, menu: r.menu }, true);
+    } catch (e) { store.set(null); }
   }
 }
-// Sorasori GitHub photo link dite chaile ekhane bosan; faka rakhle Admins sheet theke Secretary-r chhobi auto nebe
+
 const SECRETARY_PHOTO_URL = 'sis2.jpg';
-/** Converts github.com / raw.githubusercontent.com links to fast GitHub Pages URLs (works on all mobile networks). */
 function fixPhotoUrl(url) {
   const s = String(url || '').trim();
   if (!s) return '';
@@ -1517,20 +1553,29 @@ async function loadBrandPhoto(circleAdmins) {
   img.hidden = false;
 }
 
-function startSession(res) {
+function startSession(res, isRestore) {
   clearClientCache();
   S.token = res.token; S.profile = res.profile; S.menu = res.menu;
   store.set(S.token);
+  store.setSessionCache({ profile: res.profile, menu: res.menu });
   $('#login').hidden = true; $('#app').hidden = false;
   $('#whoName').textContent = String(S.profile.displayName || '').replace(/^Zone Admin of\s+/i, 'Admin, ');
   $('#whoRole').textContent = [S.profile.role, S.profile.zoneLabel, S.profile.schoolNo].filter(Boolean).join(' · ');
   renderMenu();
-  go('dashboard');
+
+  const savedRoute = isRestore ? store.getPage() : '';
+  if (savedRoute && savedRoute !== 'logout') {
+    go(savedRoute);
+  } else {
+    store.setPage('dashboard');
+    go('dashboard');
+  }
 }
 
 function sessionEnded(msg) {
   clearClientCache();
-  S.token = null; S.profile = null; S.menu = []; store.set(null);
+  S.token = null; S.profile = null; S.menu = [];
+  store.set(null); store.setSessionCache(null); store.setPage('');
   $('#app').hidden = true; $('#login').hidden = false; $('#main').replaceChildren();
   loginError(msg || 'Please log in again.');
 }
@@ -1538,14 +1583,17 @@ function sessionEnded(msg) {
 async function doLogout() {
   const t = S.token;
   clearClientCache();
-  try { await api('apiLogout', t); } catch (e) { /* the session is dropped here in any case */ }
-  S.token = null; S.profile = null; S.menu = []; store.set(null);
+  try { await api('apiLogout', t); } catch (e) {}
+  S.token = null; S.profile = null; S.menu = [];
+  store.set(null); store.setSessionCache(null); store.setPage('');
   $('#app').hidden = true; $('#login').hidden = false; $('#main').replaceChildren(); loginError('');
 }
 
 async function refreshMenu() {
   const r = await call('apiGetSession');
-  S.profile = r.profile; S.menu = r.menu; renderMenu();
+  S.profile = r.profile; S.menu = r.menu;
+  store.setSessionCache({ profile: r.profile, menu: r.menu });
+  renderMenu();
 }
 
 function renderMenu() {
