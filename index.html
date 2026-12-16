@@ -1683,7 +1683,7 @@ async function onPageLocked() {
   if (it && it.locked) go('dashboard');
 }
 
-function go(id) {
+async function go(id) {
   if (id && id !== 'logout' && id !== 'sheet.open') store.setPage(id);
   if (id === 'logout') return doLogout();
   const i = id.indexOf(':');
