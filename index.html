@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Copyright (c) 2026 Asim Bag. All rights reserved.
-  Project: Khanakul West Circle / School Sports Management System
+  Project: Khanakul Westf Circle / School Sports Management System
   Unauthorized copying or redistribution is prohibited.
 -->
 
@@ -316,6 +316,19 @@ table.t.create-tbl select.cl-cls { min-width: 135px; width: 135px; height: 36px;
   .upd-field { grid-template-columns: 1fr auto; }
   .upd-field label { grid-column: 1 / -1; }
 }
+  .app-copyright {
+  text-align: center;
+  font-size: 11px;
+  color: #64748b;
+  padding: 12px 8px;
+  margin-top: 16px;
+  border-top: 1px solid #e2e8f0;
+  font-family: Arial, sans-serif;
+}
+@media print {
+  .app-copyright { display: none !important; }
+}
+
 </style>
 </head>
 <body>
@@ -330,6 +343,12 @@ table.t.create-tbl select.cl-cls { min-width: 135px; width: 135px; height: 36px;
   <label>Password<span class="pw"><input id="lPass" type="password" placeholder="Enter password" autocomplete="current-password"><button type="button" id="lShow" aria-label="Show password" title="Show password"></button></span></label>
   <button class="btn" id="lGo" type="submit">Log in</button>
  </form>
+    <!-- loginForm এর পরে -->
+  <footer class="app-copyright">
+    © 2026 Asim Bag · Khanakul West Circle Sports. All rights reserved.
+  </footer>
+</div> <!-- এটি আপনার #login বা লগইন কার্ডের শেষ div -->
+
 </div>
 <div id="app" hidden>
  <nav id="side" aria-label="Main menu">
@@ -347,6 +366,11 @@ table.t.create-tbl select.cl-cls { min-width: 135px; width: 135px; height: 36px;
    <button class="btn ghost small" id="refreshBtn" type="button" title="Reload fresh data from server">↻ Refresh</button>
   </header>
   <main id="main"></main>
+   <main id="main"></main>
+<footer class="app-copyright">
+  © 2026 Asim Bag · Khanakul West Circle Sports. All rights reserved.
+</footer>
+
  </div>
 </div>
 <div id="toasts" aria-live="polite"></div>
