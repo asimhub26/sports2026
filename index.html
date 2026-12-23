@@ -316,7 +316,27 @@ table.t.create-tbl select.cl-cls { min-width: 135px; width: 135px; height: 36px;
   .upd-field { grid-template-columns: 1fr auto; }
   .upd-field label { grid-column: 1 / -1; }
 }
-  .app-copyright {
+  /* লগইন পেজের একদম নিচে মাঝখানে রাখার জন্য */
+#login {
+  position: relative;
+  flex-direction: column;
+}
+#login .app-copyright {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.78);
+  padding: 6px 10px;
+  margin: 0;
+  border-top: none;
+  font-family: Arial, sans-serif;
+}
+
+/* মূল অ্যাপের ভেতরের ফুটার */
+.app-copyright {
   text-align: center;
   font-size: 11px;
   color: #64748b;
